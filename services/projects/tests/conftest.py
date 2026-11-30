@@ -16,7 +16,7 @@ from tests.helpers import JWT_KEY
 
 MONGO_HOST = os.environ.get("TEST_MONGO_HOST", "localhost")
 MONGO_PORT = int(os.environ.get("TEST_MONGO_PORT", "27017"))
-TEST_DB_NAME = "tasks_service_test"
+TEST_DB_NAME = "projects_test"
 
 os.environ.update(
     {

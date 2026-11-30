@@ -11,7 +11,7 @@ services:
       - "1313:1313"
     depends_on:
       - auth_service
-      - tasks_service
+      - projects_service
       - frontend
     networks:
       - backend
@@ -36,7 +36,7 @@ services:
       - backend
     restart: unless-stopped
 
-  tasks_service:
+  projects_service:
     build: ./services/projects
     env_file: ./.env
     depends_on:
