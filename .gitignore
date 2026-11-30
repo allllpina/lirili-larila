@@ -3,9 +3,9 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-.pkl
-.csv
-.bak
+*.pkl
+*.csv
+*.bak
 
 # C extensions
 *.so
@@ -54,26 +54,14 @@ coverage.xml
 *.py,cover
 .hypothesis/
 .pytest_cache/
+.ruff_cache
 
 # Translations
 *.mo
 *.pot
 
-# Django stuff:
-*.log
-local_settings.py
-db.sqlite3
-db.sqlite3-journal
-
-# Flask stuff:
-instance/
-.webassets-cache
-
 # vscode
 /.vscode
-
-# Scrapy stuff:
-.scrapy
 
 # Sphinx documentation
 docs/_build/
@@ -105,8 +93,6 @@ __pypackages__/
 celerybeat-schedule
 celerybeat.pid
 
-# SageMath parsed files
-*.sage.py
 
 # Environments
 .env
@@ -135,8 +121,6 @@ dmypy.json
 # Pyre type checker
 .pyre/
 
-example.txt
-google-test.py
 
 # ==========================
 # Frontend (Node.js / Vite)
@@ -173,8 +157,6 @@ docker-compose.override.yml
 # ==========================
 # Project Specific
 # ==========================
-# Якщо ти генеруєш дерево файлів скриптом
-tree.txt
 # Логи бази даних (якщо раптом вирішиш монтувати їх локально)
 pg_data/
 mongo_data/
