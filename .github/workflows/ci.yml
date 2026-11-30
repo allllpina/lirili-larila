@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: auth
+        working-directory: services/auth
     steps:
       - uses: actions/checkout@v4
 
@@ -25,13 +25,11 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: auth/requirements-dev.txt
+          cache-dependency-path: services/auth/requirements-dev.txt
 
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
 
-      # Lint only for now. After a one-off `ruff format .` commit,
-      # append `&& ruff format --check .` here.
       - name: Lint
         run: ruff check . && ruff format --check .
 
@@ -43,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: tasks_mservice
+        working-directory: services/projects
     services:
       mongo:
         image: mongo:7
@@ -61,7 +59,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: tasks_mservice/requirements-dev.txt
+          cache-dependency-path: services/projects/requirements-dev.txt
 
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
@@ -80,8 +78,8 @@ jobs:
     needs: [auth, projects]
     strategy:
       matrix:
-        service: [auth, tasks_mservice]
+        service: [auth, projects]
     steps:
       - uses: actions/checkout@v4
       - name: Build ${{ matrix.service }}
-        run: docker build ./${{ matrix.service }}
+        run: docker build ./services/${{ matrix.service }}

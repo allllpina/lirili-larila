@@ -28,7 +28,7 @@ services:
     restart: unless-stopped
 
   auth_service:
-    build: ./auth
+    build: ./services/auth
     env_file: ./.env
     depends_on:
       - db-users
@@ -37,7 +37,7 @@ services:
     restart: unless-stopped
 
   tasks_service:
-    build: ./tasks_mservice
+    build: ./services/projects
     env_file: ./.env
     depends_on:
       - db-tasks
