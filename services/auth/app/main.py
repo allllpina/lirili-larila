@@ -1,8 +1,8 @@
-from app.config import get_settings
+from app.core.config import get_settings
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.routers.auth_router import auth_router
-from app.routers.user_router import user_router
+from app.api.routers.auth import auth_router
+from app.api.routers.users import user_router
 from starlette.middleware.sessions import SessionMiddleware
 
 settings = get_settings()

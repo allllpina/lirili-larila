@@ -33,7 +33,8 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 from sqlalchemy.pool import StaticPool
-from app.utils.database import Base, get_db
+from app.db.models import Base
+from app.db.session import get_db
 
 
 @pytest_asyncio.fixture

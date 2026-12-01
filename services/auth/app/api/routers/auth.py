@@ -1,13 +1,18 @@
 from authlib.integrations.starlette_client import OAuth
-from app.config import get_settings
+from app.core.config import get_settings
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from app.models.auth_models import UserLogin, UserRegister
+from app.schemas.auth import UserLogin, UserRegister
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.utils.database import User, get_db
-from app.utils.jwt import Tokenization as Tkn
-from app.utils.pwd_crypt import hash_password, verify_password
+from app.db.models import User
+from app.db.session import get_db
+from app.core.security import (
+    create_jwt_token,
+    create_refresh_token,
+    hash_password,
+    verify_password,
+)
 
 settings = get_settings()
 
@@ -37,7 +42,7 @@ async def register(user: UserRegister, db: AsyncSession = Depends(get_db)):
         username=user.username,
         email=user.email,
         password_hash=password_hash,
-        refresh_token=Tkn.create_refresh_token(),
+        refresh_token=create_refresh_token(),
     )
 
     db.add(userObj)
@@ -49,7 +54,7 @@ async def register(user: UserRegister, db: AsyncSession = Depends(get_db)):
     await db.refresh(userObj)
 
     user_data = {"id": userObj.id, "username": user.username}
-    return Tkn.create_jwt_token(user_data=user_data)
+    return create_jwt_token(user_data=user_data)
 
 
 @auth_router.post("/token")
@@ -68,7 +73,7 @@ async def token(creds: UserLogin, db: AsyncSession = Depends(get_db)):
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
     user_data = {"id": user.id, "username": user.username}
-    return Tkn.create_jwt_token(user_data=user_data)
+    return create_jwt_token(user_data=user_data)
 
 
 @auth_router.get("/google/login")
@@ -91,7 +96,7 @@ async def auth_google_callback(request: Request, db: AsyncSession = Depends(get_
             username=user_info["name"],
             email=email,
             is_oauth_user=True,
-            refresh_token=Tkn.create_refresh_token(),
+            refresh_token=create_refresh_token(),
             oauth_provider="google",
             oauth_sub=user_info["sub"],
         )
@@ -106,7 +111,7 @@ async def auth_google_callback(request: Request, db: AsyncSession = Depends(get_
 
     user_data = {"id": user.id, "username": user.username}
 
-    jwt_token = Tkn.create_jwt_token(user_data=user_data)
+    jwt_token = create_jwt_token(user_data=user_data)
 
     url = f"{settings.frontend_url}/login?token={jwt_token}"
 
