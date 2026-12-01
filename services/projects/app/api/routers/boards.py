@@ -1,9 +1,9 @@
-from api.dependencies import get_board_service
-from api.schemas import BoardCreate, BoardDocument, BoardUpdate
+from app.api.dependencies import get_board_service
+from app.api.schemas import BoardCreate, BoardDocument, BoardUpdate
 from fastapi import APIRouter, Depends, HTTPException, Request
-from services.board_service import BoardService
-from services.exceptions import NotFoundError, PermissionDeniedError
-from utils.check_access import get_user_data
+from app.services.board_service import BoardService
+from app.services.exceptions import NotFoundError, PermissionDeniedError
+from app.utils.check_access import get_user_data
 
 router = APIRouter(prefix="/boards", tags=["Boards"])
 

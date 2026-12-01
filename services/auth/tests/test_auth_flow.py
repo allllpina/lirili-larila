@@ -2,7 +2,7 @@ import hashlib
 
 import pytest
 from sqlalchemy import select
-from utils.database import User
+from app.utils.database import User
 
 
 async def test_register_login_and_get_current_user(client, user_payload):

@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 from secrets import token_urlsafe
 
-from config import get_settings
+from app.config import get_settings
 from jose import JWTError, jwt
 
 

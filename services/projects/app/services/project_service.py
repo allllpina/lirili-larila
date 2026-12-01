@@ -1,7 +1,7 @@
 import uuid
 from typing import List
 
-from api.schemas import (
+from app.api.schemas import (
     FullBoard,
     FullPage,
     FullProject,
@@ -9,8 +9,8 @@ from api.schemas import (
     ProjectPriceReport,
     ProjectUpdate,
 )
-from db.models import ProjectDocument
-from db.repositories import (
+from app.db.models import ProjectDocument
+from app.db.repositories import (
     BoardRepository,
     PageRepository,
     ProjectRepository,

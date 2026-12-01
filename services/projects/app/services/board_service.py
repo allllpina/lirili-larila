@@ -1,14 +1,14 @@
 import uuid
 
-from api.schemas import (
+from app.api.schemas import (
     BoardCreate,
     BoardPriceInfo,
     BoardUpdate,
     TaskCreate,
     TaskPriceInfo,
 )
-from db.models import BoardDocument, TaskDocument
-from db.repositories import (
+from app.db.models import BoardDocument, TaskDocument
+from app.db.repositories import (
     BoardRepository,
     PageRepository,
     TaskRepository,

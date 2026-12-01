@@ -1,5 +1,5 @@
-from db.database import get_database
-from db.repositories import (
+from app.db.database import get_database
+from app.db.repositories import (
     BoardRepository,
     PageRepository,
     ProjectRepository,
@@ -8,10 +8,10 @@ from db.repositories import (
 )
 from fastapi import Depends
 from pymongo.asynchronous.database import AsyncDatabase
-from services.board_service import BoardService
-from services.page_service import PageService
-from services.project_service import ProjectService
-from services.task_service import TaskService
+from app.services.board_service import BoardService
+from app.services.page_service import PageService
+from app.services.project_service import ProjectService
+from app.services.task_service import TaskService
 
 # --- ЗБИРАЄМО РЕПОЗИТОРІЇ ---
 # FastAPI автоматично викличе get_database() і передасть 'db' сюди

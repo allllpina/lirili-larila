@@ -26,14 +26,14 @@ os.environ.update(
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from main import app
+from app.main import app
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
 from sqlalchemy.pool import StaticPool
-from utils.database import Base, get_db
+from app.utils.database import Base, get_db
 
 
 @pytest_asyncio.fixture

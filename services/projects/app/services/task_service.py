@@ -1,8 +1,8 @@
 from typing import List, Tuple
 
-from api.schemas import CollaboratorCostInfo, TaskUpdate
-from db.models import TaskDocument
-from db.repositories import TaskRepository, UsersRepository
+from app.api.schemas import CollaboratorCostInfo, TaskUpdate
+from app.db.models import TaskDocument
+from app.db.repositories import TaskRepository, UsersRepository
 from pymongo.asynchronous.database import AsyncDatabase
 
 from .exceptions import BusinessLogicError, NotFoundError, PermissionDeniedError

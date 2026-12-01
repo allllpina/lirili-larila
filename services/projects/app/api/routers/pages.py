@@ -1,9 +1,9 @@
-from api.dependencies import get_page_service
-from api.schemas import PageCreate, PageDocument, PageUpdate
+from app.api.dependencies import get_page_service
+from app.api.schemas import PageCreate, PageDocument, PageUpdate
 from fastapi import APIRouter, Depends, HTTPException, Request
-from services.exceptions import NotFoundError, PermissionDeniedError
-from services.page_service import PageService
-from utils.check_access import get_user_data
+from app.services.exceptions import NotFoundError, PermissionDeniedError
+from app.services.page_service import PageService
+from app.utils.check_access import get_user_data
 
 router = APIRouter(prefix="/pages", tags=["Pages"])
 

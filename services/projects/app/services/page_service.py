@@ -1,8 +1,8 @@
 import uuid
 
-from api.schemas import PageCreate, PagePriceInfo, PageUpdate
-from db.models import PageDocument
-from db.repositories import PageRepository, ProjectRepository, UsersRepository
+from app.api.schemas import PageCreate, PagePriceInfo, PageUpdate
+from app.db.models import PageDocument
+from app.db.repositories import PageRepository, ProjectRepository, UsersRepository
 from pymongo.asynchronous.database import AsyncDatabase
 
 from .board_service import BoardService  # Використовуємо BoardService для каскаду

@@ -1,4 +1,4 @@
-from config import get_settings
+from app.config import get_settings
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt

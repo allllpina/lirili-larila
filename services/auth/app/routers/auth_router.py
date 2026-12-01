@@ -1,13 +1,13 @@
 from authlib.integrations.starlette_client import OAuth
-from config import get_settings
+from app.config import get_settings
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from models.auth_models import UserLogin, UserRegister
+from app.models.auth_models import UserLogin, UserRegister
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from utils.database import User, get_db
-from utils.jwt import Tokenization as Tkn
-from utils.pwd_crypt import hash_password, verify_password
+from app.utils.database import User, get_db
+from app.utils.jwt import Tokenization as Tkn
+from app.utils.pwd_crypt import hash_password, verify_password
 
 settings = get_settings()
 

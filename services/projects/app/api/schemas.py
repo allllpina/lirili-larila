@@ -1,6 +1,6 @@
 from typing import List, Literal, Optional
 
-from db.models import (
+from app.db.models import (
     BoardDocument,
     Collaborator,
     CustomField,

@@ -1,7 +1,7 @@
 from typing import List, Literal
 
-from api.schemas import FullProject
-from config import get_settings
+from app.api.schemas import FullProject
+from app.config import get_settings
 from google import genai
 from pydantic import BaseModel
 
