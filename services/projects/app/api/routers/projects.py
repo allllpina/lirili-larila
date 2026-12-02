@@ -1,6 +1,17 @@
 from typing import List
 
-from app.api.deps import get_project_service, get_task_service, get_users_repo
+from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
+
+from app.ai.gemini import ExpectedResponse as AIResponse
+from app.ai.gemini import GoogleAIProcessor as AI
+from app.api.deps import (
+    get_project_service,
+    get_task_service,
+    get_user_data,
+    get_users_repo,
+)
+from app.core.security import decode_jwt_token
+from app.repositories import UsersRepository
 from app.schemas.projects import (
     FullProject,
     ProjectCreate,
@@ -9,15 +20,9 @@ from app.schemas.projects import (
     ProjectUpdate,
     TaskUpdate,
 )
-from app.repositories import UsersRepository
-from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
 from app.services.exceptions import NotFoundError, PermissionDeniedError
 from app.services.project_service import ProjectService
 from app.services.task_service import TaskService
-from app.ai.gemini import ExpectedResponse as AIResponse
-from app.ai.gemini import GoogleAIProcessor as AI
-from app.api.deps import get_user_data
-from app.core.security import decode_jwt_token
 
 router = APIRouter(prefix="/projects", tags=["Projects"])
 

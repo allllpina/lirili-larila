@@ -1,18 +1,18 @@
 import uuid
 
-from app.schemas.projects import (
-    BoardCreate,
-    BoardPriceInfo,
-    BoardUpdate,
-    TaskCreate,
-    TaskPriceInfo,
-)
 from app.db.models import BoardDocument, TaskDocument
 from app.repositories import (
     BoardRepository,
     PageRepository,
     TaskRepository,
     UsersRepository,
+)
+from app.schemas.projects import (
+    BoardCreate,
+    BoardPriceInfo,
+    BoardUpdate,
+    TaskCreate,
+    TaskPriceInfo,
 )
 
 from .exceptions import BusinessLogicError, NotFoundError, PermissionDeniedError

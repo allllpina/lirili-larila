@@ -1,8 +1,8 @@
 import uuid
 
-from app.schemas.projects import PageCreate, PagePriceInfo, PageUpdate
 from app.db.models import PageDocument
 from app.repositories import PageRepository, ProjectRepository, UsersRepository
+from app.schemas.projects import PageCreate, PagePriceInfo, PageUpdate
 
 from .board_service import BoardService  # Використовуємо BoardService для каскаду
 from .exceptions import BusinessLogicError, NotFoundError, PermissionDeniedError

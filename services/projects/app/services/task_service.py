@@ -1,8 +1,8 @@
 from typing import List, Tuple
 
-from app.schemas.projects import CollaboratorCostInfo, TaskUpdate
 from app.db.models import TaskDocument
 from app.repositories import TaskRepository, UsersRepository
+from app.schemas.projects import CollaboratorCostInfo, TaskUpdate
 
 from .exceptions import BusinessLogicError, NotFoundError, PermissionDeniedError
 

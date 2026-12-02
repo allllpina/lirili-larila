@@ -1,9 +1,10 @@
 from typing import List, Literal
 
-from app.schemas.projects import FullProject
-from app.core.config import get_settings
 from google import genai
 from pydantic import BaseModel
+
+from app.core.config import get_settings
+from app.schemas.projects import FullProject
 
 settings = get_settings()
 

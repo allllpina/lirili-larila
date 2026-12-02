@@ -1,10 +1,10 @@
-from app.api.deps import get_board_service, get_task_service
-from app.schemas.projects import TaskCreate, TaskDocument, TaskMoveRequest, TaskUpdate
 from fastapi import APIRouter, Depends, HTTPException, Request
+
+from app.api.deps import get_board_service, get_task_service, get_user_data
+from app.schemas.projects import TaskCreate, TaskDocument, TaskMoveRequest, TaskUpdate
 from app.services.board_service import BoardService
 from app.services.exceptions import NotFoundError, PermissionDeniedError
 from app.services.task_service import TaskService
-from app.api.deps import get_user_data
 
 router = APIRouter(prefix="/tasks", tags=["Tasks"])
 

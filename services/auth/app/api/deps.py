@@ -3,9 +3,9 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.security import decode_jwt_token
 from app.db.models import User
 from app.db.session import get_db
-from app.core.security import decode_jwt_token
 
 auth_scheme = HTTPBearer()
 

@@ -1,6 +1,7 @@
-from fastapi import HTTPException
+from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError
+from pymongo.asynchronous.database import AsyncDatabase
 
 from app.core.security import decode_jwt_token
 from app.db.mongo import get_database
@@ -11,8 +12,6 @@ from app.repositories import (
     TaskRepository,
     UsersRepository,
 )
-from fastapi import Depends
-from pymongo.asynchronous.database import AsyncDatabase
 from app.services.board_service import BoardService
 from app.services.page_service import PageService
 from app.services.project_service import ProjectService

@@ -1,14 +1,6 @@
 import uuid
 from typing import List
 
-from app.schemas.projects import (
-    FullBoard,
-    FullPage,
-    FullProject,
-    ProjectCreate,
-    ProjectPriceReport,
-    ProjectUpdate,
-)
 from app.db.models import ProjectDocument
 from app.repositories import (
     BoardRepository,
@@ -16,6 +8,14 @@ from app.repositories import (
     ProjectRepository,
     TaskRepository,
     UsersRepository,
+)
+from app.schemas.projects import (
+    FullBoard,
+    FullPage,
+    FullProject,
+    ProjectCreate,
+    ProjectPriceReport,
+    ProjectUpdate,
 )
 
 from .exceptions import BusinessLogicError, NotFoundError, PermissionDeniedError

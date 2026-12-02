@@ -32,10 +32,10 @@ os.environ.update(
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
-from app.main import app  # noqa: E402
 from pymongo import MongoClient  # noqa: E402
 from pymongo.errors import PyMongoError  # noqa: E402
 
+from app.main import app  # noqa: E402
 from tests.helpers import ALICE, BOB, auth_headers, make_token  # noqa: E402
 
 

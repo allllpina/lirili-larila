@@ -1,5 +1,7 @@
 from typing import List, Literal, Optional
 
+from pydantic import BaseModel
+
 from app.db.models import (
     BoardDocument,
     Collaborator,
@@ -8,7 +10,6 @@ from app.db.models import (
     ProjectDocument,
     TaskDocument,
 )
-from pydantic import BaseModel
 
 
 class TaskCreate(BaseModel):
