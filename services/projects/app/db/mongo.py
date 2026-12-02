@@ -1,5 +1,5 @@
 import motor.motor_asyncio
-from app.config import get_settings
+from app.core.config import get_settings
 from pymongo.asynchronous.database import AsyncDatabase
 
 settings = get_settings()

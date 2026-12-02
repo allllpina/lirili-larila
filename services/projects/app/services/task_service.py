@@ -1,20 +1,16 @@
 from typing import List, Tuple
 
-from app.api.schemas import CollaboratorCostInfo, TaskUpdate
+from app.schemas.projects import CollaboratorCostInfo, TaskUpdate
 from app.db.models import TaskDocument
-from app.db.repositories import TaskRepository, UsersRepository
-from pymongo.asynchronous.database import AsyncDatabase
+from app.repositories import TaskRepository, UsersRepository
 
 from .exceptions import BusinessLogicError, NotFoundError, PermissionDeniedError
 
 
 class TaskService:
-    def __init__(
-        self, task_repo: TaskRepository, db: AsyncDatabase, users_repo: UsersRepository
-    ):
+    def __init__(self, task_repo: TaskRepository, users_repo: UsersRepository):
         self.task_repo = task_repo
         self.users_repo = users_repo
-        self.db = db
 
     async def _ensure_access(self, user_id: int, project_id: str):
         """Внутрішній метод перевірки доступу."""

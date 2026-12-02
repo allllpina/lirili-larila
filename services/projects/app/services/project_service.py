@@ -1,7 +1,7 @@
 import uuid
 from typing import List
 
-from app.api.schemas import (
+from app.schemas.projects import (
     FullBoard,
     FullPage,
     FullProject,
@@ -10,14 +10,13 @@ from app.api.schemas import (
     ProjectUpdate,
 )
 from app.db.models import ProjectDocument
-from app.db.repositories import (
+from app.repositories import (
     BoardRepository,
     PageRepository,
     ProjectRepository,
     TaskRepository,
     UsersRepository,
 )
-from pymongo.asynchronous.database import AsyncDatabase
 
 from .exceptions import BusinessLogicError, NotFoundError, PermissionDeniedError
 from .page_service import PageService
@@ -31,7 +30,6 @@ class ProjectService:
         board_repo: BoardRepository,  # Потрібні для LLM dump
         task_repo: TaskRepository,  # Потрібні для LLM dump
         users_repo: UsersRepository,
-        db: AsyncDatabase,
         page_service: PageService,
     ):
         self.project_repo = project_repo
@@ -39,7 +37,6 @@ class ProjectService:
         self.board_repo = board_repo
         self.task_repo = task_repo
         self.users_repo = users_repo
-        self.db = db
         self.page_service = page_service
 
     async def _ensure_access(self, user_id: int, project_id: str):

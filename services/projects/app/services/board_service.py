@@ -1,6 +1,6 @@
 import uuid
 
-from app.api.schemas import (
+from app.schemas.projects import (
     BoardCreate,
     BoardPriceInfo,
     BoardUpdate,
@@ -8,13 +8,12 @@ from app.api.schemas import (
     TaskPriceInfo,
 )
 from app.db.models import BoardDocument, TaskDocument
-from app.db.repositories import (
+from app.repositories import (
     BoardRepository,
     PageRepository,
     TaskRepository,
     UsersRepository,
 )
-from pymongo.asynchronous.database import AsyncDatabase
 
 from .exceptions import BusinessLogicError, NotFoundError, PermissionDeniedError
 from .task_service import TaskService
@@ -28,14 +27,12 @@ class BoardService:
         page_repo: PageRepository,
         users_repo: UsersRepository,
         task_service: TaskService,
-        db: AsyncDatabase,
     ):
         self.task_repo = task_repo
         self.board_repo = board_repo
         self.page_repo = page_repo
         self.users_repo = users_repo
         self.task_service = task_service
-        self.db = db
 
     async def _ensure_access(self, user_id: int, project_id: str):
         if not await self.users_repo.check_access(project_id, user_id):

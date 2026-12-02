@@ -1,11 +1,11 @@
 from contextlib import asynccontextmanager
 
 from app.api.routers import boards, pages, projects, tasks
-from app.config import get_settings
-from app.db.database import close_mongo_connection, connect_to_mongo
+from app.core.config import get_settings
+from app.db.mongo import close_mongo_connection, connect_to_mongo
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.utils.websocket_hub import WSHub
+from app.realtime.hub import WSHub
 
 
 @asynccontextmanager

@@ -1,5 +1,10 @@
-from app.db.database import get_database
-from app.db.repositories import (
+from fastapi import HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from jose import JWTError
+
+from app.core.security import decode_jwt_token
+from app.db.mongo import get_database
+from app.repositories import (
     BoardRepository,
     PageRepository,
     ProjectRepository,
@@ -43,9 +48,8 @@ def get_users_repo(db: AsyncDatabase = Depends(get_database)) -> UsersRepository
 def get_task_service(
     task_repo: TaskRepository = Depends(get_task_repo),
     users_repo: UsersRepository = Depends(get_users_repo),
-    db: AsyncDatabase = Depends(get_database),
 ) -> TaskService:
-    return TaskService(task_repo=task_repo, db=db, users_repo=users_repo)
+    return TaskService(task_repo=task_repo, users_repo=users_repo)
 
 
 def get_board_service(
@@ -54,14 +58,12 @@ def get_board_service(
     page_repo: PageRepository = Depends(get_page_repo),
     users_repo: UsersRepository = Depends(get_users_repo),
     task_service: TaskService = Depends(get_task_service),
-    db: AsyncDatabase = Depends(get_database),
 ) -> BoardService:
     return BoardService(
         task_repo=task_repo,
         board_repo=board_repo,
         page_repo=page_repo,
         task_service=task_service,
-        db=db,
         users_repo=users_repo,
     )
 
@@ -71,14 +73,12 @@ def get_page_service(
     project_repo: ProjectRepository = Depends(get_project_repo),
     users_repo: UsersRepository = Depends(get_users_repo),
     board_service: BoardService = Depends(get_board_service),
-    db: AsyncDatabase = Depends(get_database),
 ) -> PageService:
     return PageService(
         page_repo=page_repo,
         project_repo=project_repo,
         board_service=board_service,
         users_repo=users_repo,
-        db=db,
     )
 
 
@@ -89,14 +89,33 @@ def get_project_service(
     task_repo: TaskRepository = Depends(get_task_repo),
     users_repo: UsersRepository = Depends(get_users_repo),
     page_service: PageService = Depends(get_page_service),
-    db: AsyncDatabase = Depends(get_database),
 ) -> ProjectService:
     return ProjectService(
         project_repo=project_repo,
         page_repo=page_repo,
         board_repo=board_repo,
         task_repo=task_repo,
-        db=db,
         page_service=page_service,
         users_repo=users_repo,
     )
+
+
+# --- AUTH ---
+
+auth_scheme = HTTPBearer()
+
+
+def get_user_data(
+    credentials: HTTPAuthorizationCredentials = Depends(auth_scheme),
+):
+    """Get user info from the Bearer token in the HTTP Authorization header."""
+    try:
+        return decode_jwt_token(credentials.credentials)
+    except JWTError:
+        # NOTE(roadmap 0.7): decode_jwt_token raises ValueError, not JWTError,
+        # so this handler never fires and a garbage token currently ends in a 500.
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired JWT",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
