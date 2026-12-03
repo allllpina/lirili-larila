@@ -1,0 +1,26 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.sessions import SessionMiddleware
+
+from app.api.routers.auth import auth_router
+from app.api.routers.users import user_router
+from app.core.config import get_settings
+
+settings = get_settings()
+
+app = FastAPI(title="Auth service", version="1.0.0", root_path="/auth")
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=settings.session_middleware_secret.get_secret_value(),
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[settings.frontend_url],  # Адреса твого фронтенду
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(auth_router)
+app.include_router(user_router)

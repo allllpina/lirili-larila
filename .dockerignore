@@ -1,0 +1,10 @@
+.git
+.venv
+.direnv
+.env
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+frontend
+docs
+infra

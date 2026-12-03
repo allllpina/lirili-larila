@@ -36,7 +36,6 @@ For structure has been chosen 3 layer logic:
 │   └── repositories.py
 ├── Dockerfile
 ├── main.py
-├── requirements.txt
 ├── services
 │   ├── board_service.py
 │   ├── exceptions.py
