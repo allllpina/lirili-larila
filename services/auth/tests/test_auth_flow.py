@@ -1,6 +1,5 @@
 import hashlib
 
-import pytest
 from sqlalchemy import select
 
 from app.db.models import User
@@ -78,11 +77,6 @@ async def test_protected_endpoint_with_garbage_token_returns_401(client):
     assert resp.status_code == 401
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Phase 0.4: passwords are currently hashed with plain SHA-256. This test "
-    "will start passing after transitioning to bcrypt/argon2 — remove xfail afterwards",
-)
 async def test_password_is_not_stored_as_plain_sha256(
     client, session_maker, user_payload
 ):

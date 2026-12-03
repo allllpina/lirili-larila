@@ -1,12 +1,56 @@
 """Security primitives: JWT handling and password hashing."""
 
 import hashlib
+import hmac
 from datetime import UTC, datetime, timedelta
 from secrets import token_urlsafe
 
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError
 from jose import JWTError, jwt
 
 from app.core.config import get_settings
+
+_hasher = PasswordHasher()
+
+_DUMMY_HASH = _hasher.hash("throwaway-password-for-timing")
+
+
+def hash_password(password: str) -> str:
+    """Hash a password with argon2id."""
+    return _hasher.hash(password)
+
+
+def _is_legacy_hash(stored_hash: str) -> bool:
+    """Legacy format: unsalted SHA-256 hex digest (no `$argon2` prefix)."""
+    return not stored_hash.startswith("$argon2")
+
+
+def _verify_argon2(stored_hash: str, plain_password: str) -> bool:
+    try:
+        return _hasher.verify(stored_hash, plain_password)
+    except (VerificationError, InvalidHashError):
+        return False
+
+
+def verify_password(plain_password: str, stored_hash: str | None) -> bool:
+    """Check a password. Also accepts legacy SHA-256 hashes until the are upgraded."""
+    if not stored_hash:
+        # No password set (e.g. OAuth-only account) or no such user
+        _verify_argon2(_DUMMY_HASH, plain_password)
+        return False
+    if _is_legacy_hash(stored_hash):
+        # TODO: remove this branch once all active users have logged in once.
+        legacy = hashlib.sha256(plain_password.encode("utf-8")).hexdigest()
+        return hmac.compare_digest(legacy, stored_hash)
+    return _verify_argon2(stored_hash, plain_password)
+
+
+def needs_rehash(stored_hash: str | None) -> bool:
+    """True for legacy hashes and for argon2 hashes made with outdated parametres."""
+    if not stored_hash:
+        return False
+    return _is_legacy_hash(stored_hash) or _hasher.check_needs_rehash(stored_hash)
 
 
 def create_jwt_token(
@@ -47,14 +91,3 @@ def create_refresh_token(length: int = 64) -> str:
 def validate_refresh_token(token: str, stored_token: str) -> bool:
     """Check that the token sent by the client matches the stored one."""
     return token == stored_token
-
-
-# TODO(roadmap 0.4): replace plain SHA-256 with bcrypt/argon2.
-def hash_password(password: str) -> str:
-    """Hash a password with SHA-256."""
-    return hashlib.sha256(password.encode("utf-8")).hexdigest()
-
-
-def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Check whether the password matches the stored hash."""
-    return hash_password(plain_password) == hashed_password
