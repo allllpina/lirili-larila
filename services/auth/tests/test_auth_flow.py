@@ -91,3 +91,10 @@ async def test_password_is_not_stored_as_plain_sha256(
 
     plain_sha256 = hashlib.sha256(user_payload["password"].encode()).hexdigest()
     assert user.password_hash != plain_sha256
+
+
+async def test_register_duplicate_username_returns_409(client, user_payload):
+    assert (await client.post("/register", json=user_payload)).status_code == 200
+
+    other = {**user_payload, "email": "other@example.com"}  # same username
+    assert (await client.post("/register", json=other)).status_code == 409

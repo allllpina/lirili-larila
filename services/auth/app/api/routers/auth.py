@@ -4,6 +4,7 @@ from authlib.integrations.starlette_client import OAuth
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
@@ -35,11 +36,17 @@ oauth.register(
 
 @auth_router.post("/register")
 async def register(user: UserRegister, db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(User).where(User.email == user.email))
-    if result.scalar_one_or_none():
+    if (await db.execute(select(User.id).where(User.email == user.email))).first():
         raise HTTPException(
             status_code=409, detail="User with this email already exists"
         )
+    if (
+        await db.execute(select(User.id).where(User.username == user.username))
+    ).first():
+        raise HTTPException(
+            status_code=409, detail="User with this username already exists"
+        )
+
     password_hash = await asyncio.to_thread(hash_password, user.password)
 
     userObj = User(
@@ -52,9 +59,9 @@ async def register(user: UserRegister, db: AsyncSession = Depends(get_db)):
     db.add(userObj)
     try:
         await db.commit()
-    except Exception:
+    except IntegrityError:
         await db.rollback()
-        raise
+        raise HTTPException(status_code=409, detail="User already exists")
     await db.refresh(userObj)
 
     user_data = {"id": userObj.id, "username": user.username}
@@ -85,6 +92,17 @@ async def token(creds: UserLogin, db: AsyncSession = Depends(get_db)):
     return create_jwt_token(user_data=user_data)
 
 
+async def unique_username(db: AsyncSession, base: str) -> str:
+    """Derive a free username from a display name (OAuth users do not pick one)."""
+    base = (base or "user").strip()[:50] or "user"
+    candidate, n = base, 1
+    while (await db.execute(select(User.id).where(User.username == candidate))).first():
+        n += 1
+        suffix = f"-{n}"
+        candidate = f"{base[: 50 - len(suffix)]}{suffix}"
+    return candidate
+
+
 @auth_router.get("/google/login")
 async def login_google(request: Request):
     redirect_uri = request.url_for("auth_google_callback")
@@ -102,7 +120,9 @@ async def auth_google_callback(request: Request, db: AsyncSession = Depends(get_
 
     if not user:
         user = User(
-            username=user_info["name"],
+            username=await unique_username(
+                db, user_info.get("name") or email.split("@")[0]
+            ),
             email=email,
             is_oauth_user=True,
             refresh_token=create_refresh_token(),
