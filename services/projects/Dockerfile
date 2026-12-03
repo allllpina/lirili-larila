@@ -1,15 +1,25 @@
-FROM python:3.12.3
+FROM python:3.12-slim
 
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
+COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /usr/local/bin/uv
 
-WORKDIR /APP
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never
 
-COPY requirements.txt .
+WORKDIR /app
 
-RUN pip install --upgrade pip \
-    && pip install -r requirements.txt
+# Layer 1: dependencies. The lock belongs to the whole workspace, so every
+# member's pyproject.toml must be present for uv to resolve it.
+COPY pyproject.toml uv.lock ./
+COPY services/auth/pyproject.toml services/auth/pyproject.toml
+COPY services/projects/pyproject.toml services/projects/pyproject.toml
+RUN uv sync --locked --no-dev --package projects
 
-COPY . .
+# Layer 2: application code.
+COPY services/projects/ services/projects/
+
+WORKDIR /app/services/projects
+ENV PATH="/app/.venv/bin:$PATH"
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
