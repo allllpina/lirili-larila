@@ -10,7 +10,7 @@ async def test_register_login_and_get_current_user(client, user_payload):
     # 1. Registration instantly returns JWT (JSON string)
     resp = await client.post("/register", json=user_payload)
     assert resp.status_code == 200, resp.text
-    register_token = resp.json()
+    register_token = resp.json()["access_token"]
     assert isinstance(register_token, str) and register_token
 
     # 2. Login using email
@@ -19,7 +19,7 @@ async def test_register_login_and_get_current_user(client, user_payload):
         json={"login": user_payload["email"], "password": user_payload["password"]},
     )
     assert resp.status_code == 200, resp.text
-    token = resp.json()
+    token = resp.json()["access_token"]
 
     # 3. Login using username
     resp = await client.post(

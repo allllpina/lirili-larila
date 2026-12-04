@@ -20,6 +20,7 @@ os.environ.update(
         "POSTGRES_DB": "test",
         "POSTGRES_HOST": "localhost",
         "POSTGRES_PORT": "5432",
+        "REFRESH_COOKIE_PATH": "/",
     }
 )
 

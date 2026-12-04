@@ -9,5 +9,6 @@ from slowapi.util import get_remote_address
 
 LOGIN_LIMIT = "10/minute"
 REGISTER_LIMIT = "5/minute"
+REFRESH_LIMIT = "30/minute"
 
 limiter = Limiter(key_func=get_remote_address, strategy="moving-window")

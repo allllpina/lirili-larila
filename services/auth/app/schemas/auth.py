@@ -16,3 +16,8 @@ class UserRegister(BaseModel):
 class UserLogin(BaseModel):
     login: Union[EmailStr, UsernameStr]
     password: PasswordStr
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"

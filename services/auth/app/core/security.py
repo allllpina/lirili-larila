@@ -53,14 +53,18 @@ def needs_rehash(stored_hash: str | None) -> bool:
     return _is_legacy_hash(stored_hash) or _hasher.check_needs_rehash(stored_hash)
 
 
-def create_jwt_token(
-    user_data: dict, expires_delta: timedelta = timedelta(hours=1)
-) -> str:
+def create_jwt_token(user_data: dict, expires_delta: timedelta | None = None) -> str:
     """Generate a signed JWT from the user information."""
     settings = get_settings()
-
+    expires_delta = expires_delta or timedelta(
+        minutes=settings.access_token_expire_minutes
+    )
     expire = datetime.now(UTC) + expires_delta
-    payload = {"sub": user_data["username"], "user_data": user_data, "exp": expire}
+    payload = {
+        "sub": user_data["username"],
+        "user_data": user_data,
+        "exp": expire,
+    }
 
     return jwt.encode(
         payload,
@@ -81,6 +85,16 @@ def decode_jwt_token(token: str) -> dict | None:
         )
     except JWTError:
         return None
+
+
+def generate_refresh_token() -> str:
+    """Opaque 256-bit random token, handed to the browser in an httpOnly cookie."""
+    return token_urlsafe(32)
+
+
+def hash_refresh_token(token: str) -> str:
+    """SHA-256 is enough here: the token already carries 256 bits of randomness."""
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
 def create_refresh_token(length: int = 64) -> str:
