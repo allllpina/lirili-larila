@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.core.limiter import LOGIN_LIMIT, REGISTER_LIMIT, limiter
 from app.core.security import (
     create_jwt_token,
     create_refresh_token,
@@ -35,7 +36,10 @@ oauth.register(
 
 
 @auth_router.post("/register")
-async def register(user: UserRegister, db: AsyncSession = Depends(get_db)):
+@limiter.limit(REGISTER_LIMIT)
+async def register(
+    request: Request, user: UserRegister, db: AsyncSession = Depends(get_db)
+):
     if (await db.execute(select(User.id).where(User.email == user.email))).first():
         raise HTTPException(
             status_code=409, detail="User with this email already exists"
@@ -69,7 +73,8 @@ async def register(user: UserRegister, db: AsyncSession = Depends(get_db)):
 
 
 @auth_router.post("/token")
-async def token(creds: UserLogin, db: AsyncSession = Depends(get_db)):
+@limiter.limit(LOGIN_LIMIT)
+async def token(request: Request, creds: UserLogin, db: AsyncSession = Depends(get_db)):
     if "@" in creds.login:
         result = await db.execute(select(User).where(User.email == creds.login))
     else:
