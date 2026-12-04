@@ -11,12 +11,14 @@ ALICE = 1
 BOB = 2
 
 
-def make_token(user_id: int, username: str = "user") -> str:
+def make_token(
+    user_id: int, username: str = "user", expires_in: timedelta = timedelta(hours=1)
+) -> str:
     """Mint a JWT with the same payload shape the auth service produces."""
     payload = {
         "sub": username,
         "user_data": {"id": user_id, "username": username},
-        "exp": datetime.now(UTC) + timedelta(hours=1),
+        "exp": datetime.now(UTC) + expires_in,
     }
     return jwt.encode(payload, JWT_KEY, algorithm=ALGORITHM)
 

@@ -110,7 +110,7 @@ def get_user_data(
     """Get user info from the Bearer token in the HTTP Authorization header."""
     try:
         return decode_jwt_token(credentials.credentials)
-    except JWTError:
+    except (JWTError, ValueError):
         # NOTE(roadmap 0.7): decode_jwt_token raises ValueError, not JWTError,
         # so this handler never fires and a garbage token currently ends in a 500.
         raise HTTPException(
