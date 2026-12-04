@@ -25,30 +25,31 @@ export interface RegisterRequest {
 }
 
 export interface DeadlineField {
-  type: 'deadline_date';
-  date: string;       // ISO Date string
+  type: "deadline_date";
+  date: string; // ISO Date string
   is_expired: boolean;
 }
 
 export interface CheckboxField {
-  type: 'checkbox';
+  type: "checkbox";
   checked: boolean;
   text: string;
 }
 
 export interface TextField {
-  type: 'text';
+  type: "text";
   text: string;
 }
 
 export interface DropdownField {
-  type: 'dropdown';
+  type: "dropdown";
   elements: string[];
   index_of_selected: number;
 }
 
 // Об'єднуємо всі можливі варіанти в один тип
-export type CustomField = DeadlineField | CheckboxField | TextField | DropdownField;
+export type CustomField =
+  DeadlineField | CheckboxField | TextField | DropdownField;
 
 // --- Project Types ---
 // Згідно з документацією, проекти повертають ID сторінок, а не об'єкти [cite: 487]
@@ -58,7 +59,7 @@ export interface Project {
   name: string;
   description: string;
   cost: number;
-  page_ids: string[]; 
+  page_ids: string[];
   collaborators: Collaborator[];
 }
 
@@ -68,7 +69,7 @@ export interface Page {
   name: string;
   description: string;
   cost: number;
-  board_ids: string[]
+  board_ids: string[];
 }
 
 export interface Board {
@@ -88,16 +89,16 @@ export interface Task {
   name: string;
   description: string;
   collaborators: Collaborator[];
-  
+
   // Використовуємо літерали для суворої типізації згідно з документацією [cite: 134, 135]
-  priority: 'low' | 'medium' | 'high' | 'None'; 
-  status: 'complete' | 'in progress' | 'not done';
-  
+  priority: "low" | "medium" | "high" | "None";
+  status: "complete" | "in progress" | "not done";
+
   tags: string[];
-  
+
   // Ось тут наш складний масив
-  custom_fields: CustomField[]; 
-  
+  custom_fields: CustomField[];
+
   time_to_complete: number | null;
   cost: number;
 }
@@ -140,10 +141,15 @@ export interface ProjectCostEvaluation {
 
 export interface AiPrioritizedTask {
   task_id: string;
-  priority: 'low' | 'medium' | 'high' | 'None';  
+  priority: "low" | "medium" | "high" | "None";
 }
 
 export interface AiEvaluationResponse {
   prioritized_tasks: AiPrioritizedTask[];
   recommendations: string[];
+}
+
+export interface TokenResponse {
+  access_token: string;
+  token_type: string;
 }
