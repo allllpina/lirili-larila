@@ -2,7 +2,15 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, ForeignKey, MetaData, String, false, func
+from sqlalchemy import (
+    DateTime,
+    ForeignKey,
+    MetaData,
+    String,
+    UniqueConstraint,
+    false,
+    func,
+)
 from sqlalchemy.inspection import inspect
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -40,6 +48,11 @@ def utcnow() -> datetime:
 
 class User(Base, ToDictMixin):
     __tablename__ = "users"
+
+    __table_args__ = (
+        # One local account per external identity; NULL pairs (password users) are allowed.
+        UniqueConstraint("oauth_provider", "oauth_sub", name="uq_users_oauth_identity"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str | None] = mapped_column(String(255), unique=True)

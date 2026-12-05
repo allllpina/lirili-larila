@@ -1,8 +1,9 @@
 """Authentication endpoints: registration, login, refresh, logout, Google OAuth."""
 
 import asyncio
+from urllib.parse import urlencode
 
-from authlib.integrations.starlette_client import OAuth
+from authlib.integrations.starlette_client import OAuth, OAuthError
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
@@ -165,16 +166,41 @@ async def login_google(request: Request):
     return await oauth.google.authorize_redirect(request, redirect_uri)
 
 
+def _login_error(code: str) -> RedirectResponse:
+    """Send the browser back to the login page with a machine-readable error."""
+    return RedirectResponse(
+        url=f"{settings.frontend_url}/login?{urlencode({'error': code})}"
+    )
+
+
 @auth_router.get("/google/callback")
 async def auth_google_callback(request: Request, db: AsyncSession = Depends(get_db)):
-    token = await oauth.google.authorize_access_token(request)
-    user_info = await oauth.google.userinfo(token=token)
+    try:
+        token = await oauth.google.authorize_access_token(request)
+        user_info = await oauth.google.userinfo(token=token)
+    except OAuthError:
+        # Consent denied, state mismatch (possible CSRF), expired flow, ...
+        return _login_error("google_failed")
+
+    if not user_info.get("email_verified"):
+        return _login_error("email_not_verified")
+
+    sub = user_info["sub"]
     email = user_info["email"]
 
-    result = await db.execute(select(User).where(User.email == email))
-    user = result.scalar_one_or_none()
+    # Look the user up by the stable Google id, not by e-mail.
+    user = (
+        await db.execute(
+            select(User).where(User.oauth_provider == "google", User.oauth_sub == sub)
+        )
+    ).scalar_one_or_none()
 
-    if not user:
+    if user is None:
+        # Never attach a Google login to an existing account just because the
+        # e-mail matches: whoever registered that e-mail first could be an attacker.
+        if (await db.execute(select(User.id).where(User.email == email))).first():
+            return _login_error("account_exists")
+
         user = User(
             username=await unique_username(
                 db, user_info.get("name") or email.split("@")[0]
@@ -182,19 +208,18 @@ async def auth_google_callback(request: Request, db: AsyncSession = Depends(get_
             email=email,
             is_oauth_user=True,
             oauth_provider="google",
-            oauth_sub=user_info["sub"],
+            oauth_sub=sub,
         )
         db.add(user)
         try:
             await db.commit()
-        except Exception:
-            await db.rollback()
-            raise
+        except IntegrityError:
+            await db.rollback()  # lost a race with a concurrent sign-in
+            return _login_error("google_failed")
         await db.refresh(user)
 
-    # No token in the URL anymore: the browser gets a refresh cookie, and the
-    # frontend exchanges it for an access token with POST /auth/refresh.
-    # The callback page must live OUTSIDE /auth/, which nginx proxies to this service.
+    # No token in the URL: the browser gets a refresh cookie, and the frontend
+    # exchanges it for an access token with POST /auth/refresh.
     response = RedirectResponse(url=f"{settings.frontend_url}/oauth/callback")
     set_refresh_cookie(response, await start_session(db, user.id))
     return response
