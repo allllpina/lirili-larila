@@ -55,35 +55,19 @@ class PageService:
         return page
 
     async def delete_page(self, page_id: str, user_id: int) -> dict:
-        """(D) Каскадно видаляє сторінку -> дошки -> таски"""
+        """(D) Cascade-deletes a page -> boards -> tasks."""
         page = await self.get_page(page_id, user_id)
-        if not page:
-            raise NotFoundError(f"Page {page_id} not found")
 
-        deleted_boards_count = 0
-        deleted_tasks_count = 0
-
-        # 1. Ієрархічно викликаємо BoardService для кожної дошки
-        for board_id in page.board_ids:
-            try:
-                # BoardService сам видалить дошку і всі її таски
-                report = await self.board_service.delete_board(board_id, user_id)
-                deleted_boards_count += 1
-                deleted_tasks_count += report.get("deleted_tasks", 0)
-            except NotFoundError:
-                # Дошка вже видалена, нічого страшного
-                pass
-
-        # 2. Видаляємо саму сторінку
-        await self.page_repo.delete(page_id)
-
-        # 3. Відв'язуємо ID сторінки від проекту
+        # Unlink first: from now on the UI no longer sees the page.
         await self.project_repo.remove_page_id(page.project_id, page_id)
+
+        report = await self.board_service.delete_boards_of_page(page_id, user_id)
+        await self.page_repo.delete(page_id)
 
         return {
             "deleted_page": page_id,
-            "deleted_boards": deleted_boards_count,
-            "deleted_tasks": deleted_tasks_count,
+            "deleted_boards": report["deleted_boards"],
+            "deleted_tasks": report["deleted_tasks"],
         }
 
     async def update_page(

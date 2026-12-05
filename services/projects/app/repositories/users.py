@@ -48,9 +48,10 @@ class UsersRepository:
         return True
 
     async def check_access(self, project_id: str, user_id: int) -> bool:
-        """
-        Перевіряє, чи є користувач у списку
-        """
+        """True if the user is on the project's access list (False if there is no record)."""
         record = await self.collection.find_one({"_id": project_id})
+        return record is not None and user_id in record["users"]
 
-        return user_id in record["users"]
+    async def delete(self, project_id: str) -> bool:
+        result = await self.collection.delete_one({"_id": project_id})
+        return result.deleted_count > 0

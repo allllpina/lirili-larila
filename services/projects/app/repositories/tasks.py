@@ -43,6 +43,12 @@ class TaskRepository:
         result: DeleteResult = await self.collection.delete_many({"board_id": board_id})
         return result.deleted_count
 
+    async def delete_by_project_id(self, project_id: str) -> int:
+        result: DeleteResult = await self.collection.delete_many(
+            {"project_id": project_id}
+        )
+        return result.deleted_count
+
     async def update_board_id(self, task_id: str, new_board_id: str) -> bool:
         result: UpdateResult = await self.collection.update_one(
             {"_id": task_id}, {"$set": {"board_id": new_board_id}}
