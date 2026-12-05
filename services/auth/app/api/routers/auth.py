@@ -14,7 +14,6 @@ from app.core.config import get_settings
 from app.core.limiter import LOGIN_LIMIT, REFRESH_LIMIT, REGISTER_LIMIT, limiter
 from app.core.security import (
     create_jwt_token,
-    create_refresh_token,
     hash_password,
     needs_rehash,
     verify_password,
@@ -82,7 +81,6 @@ async def register(
         username=user.username,
         email=user.email,
         password_hash=await asyncio.to_thread(hash_password, user.password),
-        refresh_token=create_refresh_token(),  # legacy column, removed in 4.4d
     )
     db.add(user_obj)
     try:
@@ -183,7 +181,6 @@ async def auth_google_callback(request: Request, db: AsyncSession = Depends(get_
             ),
             email=email,
             is_oauth_user=True,
-            refresh_token=create_refresh_token(),  # legacy column, removed in 4.4d
             oauth_provider="google",
             oauth_sub=user_info["sub"],
         )

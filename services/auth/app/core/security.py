@@ -95,13 +95,3 @@ def generate_refresh_token() -> str:
 def hash_refresh_token(token: str) -> str:
     """SHA-256 is enough here: the token already carries 256 bits of randomness."""
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
-
-
-def create_refresh_token(length: int = 64) -> str:
-    """Generate a random refresh token."""
-    return token_urlsafe(length)
-
-
-def validate_refresh_token(token: str, stored_token: str) -> bool:
-    """Check that the token sent by the client matches the stored one."""
-    return token == stored_token

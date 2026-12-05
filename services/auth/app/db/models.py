@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, ForeignKey, MetaData, String, Text, false, func
+from sqlalchemy import DateTime, ForeignKey, MetaData, String, false, func
 from sqlalchemy.inspection import inspect
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -48,7 +48,6 @@ class User(Base, ToDictMixin):
     is_oauth_user: Mapped[bool] = mapped_column(default=False, server_default=false())
     oauth_provider: Mapped[str | None] = mapped_column(String(50))
     oauth_sub: Mapped[str | None] = mapped_column(String(255), index=True)
-    refresh_token: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, server_default=func.now()
     )

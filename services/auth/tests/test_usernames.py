@@ -6,7 +6,7 @@ from app.db.models import User
 
 
 def make_user(username: str, email: str) -> User:
-    return User(email=email, username=username, refresh_token="x")
+    return User(email=email, username=username)
 
 
 async def test_unique_username_appends_a_suffix_when_taken(session_maker):

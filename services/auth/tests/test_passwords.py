@@ -52,7 +52,6 @@ async def test_legacy_hash_is_upgraded_on_login(client, session_maker, user_payl
                 email=user_payload["email"],
                 username=user_payload["username"],
                 password_hash=legacy_hash(PASSWORD),
-                refresh_token="x",
             )
         )
         await session.commit()
@@ -76,7 +75,6 @@ async def test_oauth_only_account_cannot_log_in_with_a_password(client, session_
                 username="goog",
                 password_hash=None,
                 is_oauth_user=True,
-                refresh_token="x",
             )
         )
         await session.commit()
