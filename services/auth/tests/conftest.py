@@ -20,6 +20,7 @@ os.environ.update(
         "POSTGRES_DB": "test",
         "POSTGRES_HOST": "localhost",
         "POSTGRES_PORT": "5432",
+        "REFRESH_COOKIE_PATH": "/",
     }
 )
 
@@ -33,6 +34,7 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.pool import StaticPool
 
+from app.core.limiter import limiter
 from app.db.models import Base
 from app.db.session import get_db
 from app.main import app
@@ -82,3 +84,12 @@ def user_payload() -> dict[str, str]:
         "username": "alice",
         "password": "s3cret-pass",
     }
+
+
+@pytest.fixture(autouse=True)
+def _rate_limiter_off():
+    """Rate limiting is off by default; the dedicated test switches it on."""
+    limiter.enabled = False
+    limiter.reset()
+    yield
+    limiter.enabled = False

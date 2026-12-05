@@ -1,8 +1,9 @@
 import uuid
+from datetime import timedelta
 
 import pytest
 
-from tests.helpers import BOB, collaborator, create_project
+from tests.helpers import ALICE, BOB, collaborator, create_project, make_token
 
 
 def test_project_crud_lifecycle(client, alice):
@@ -68,15 +69,17 @@ def test_any_collaborator_can_delete_the_project(client, alice, bob):
     assert resp.status_code == 200
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Roadmap 0.7: decode_jwt_token raises ValueError, but get_user_data only "
-    "catches JWTError, so a garbage token currently produces a 500. "
-    "Remove the marker once it returns 401.",
-)
 def test_garbage_token_returns_401(client):
     resp = client.get(
         "/projects/my_projects", headers={"Authorization": "Bearer not-a-jwt"}
+    )
+    assert resp.status_code == 401
+
+
+def test_expired_token_returns_401(client):
+    token = make_token(ALICE, expires_in=timedelta(minutes=-1))
+    resp = client.get(
+        "/projects/my_projects", headers={"Authorization": f"Bearer {token}"}
     )
     assert resp.status_code == 401
 

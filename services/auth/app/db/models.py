@@ -2,7 +2,15 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, MetaData, String, Text, false, func
+from sqlalchemy import (
+    DateTime,
+    ForeignKey,
+    MetaData,
+    String,
+    UniqueConstraint,
+    false,
+    func,
+)
 from sqlalchemy.inspection import inspect
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -41,14 +49,42 @@ def utcnow() -> datetime:
 class User(Base, ToDictMixin):
     __tablename__ = "users"
 
+    __table_args__ = (
+        # One local account per external identity; NULL pairs (password users) are allowed.
+        UniqueConstraint("oauth_provider", "oauth_sub", name="uq_users_oauth_identity"),
+    )
+
     id: Mapped[int] = mapped_column(primary_key=True)
-    username: Mapped[str | None] = mapped_column(String(255))
+    username: Mapped[str | None] = mapped_column(String(255), unique=True)
     email: Mapped[str] = mapped_column(String(255), unique=True)
     password_hash: Mapped[str | None] = mapped_column(String(255))
     is_oauth_user: Mapped[bool] = mapped_column(default=False, server_default=false())
     oauth_provider: Mapped[str | None] = mapped_column(String(50))
     oauth_sub: Mapped[str | None] = mapped_column(String(255), index=True)
-    refresh_token: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, server_default=func.now()
     )
+
+
+class RefreshToken(Base):
+    """One refresh token of a login session.
+
+    Tokens rotate on every use; all rotations of one login share a family, so a
+    reused (stolen) token lets us revoke the whole session at once. Only the
+    SHA-256 of the token is stored, never the token itself.
+    """
+
+    __tablename__ = "refresh_tokens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    family_id: Mapped[str] = mapped_column(String(36), index=True)  # uuid4 per login
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, server_default=func.now()
+    )
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

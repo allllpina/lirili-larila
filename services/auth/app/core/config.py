@@ -11,8 +11,14 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 class Settings(BaseSettings):
     google_client_id: SecretStr
     google_client_secret: SecretStr
+
     jwt_key: SecretStr
     algorithm: ClassVar[str] = "HS256"
+    access_token_expire_minutes: int = 15
+    refresh_token_expire_days: int = 30
+    # The path the BROWSER sees (nginx serves the auth service under /auth).
+    refresh_cookie_path: str = "/auth"
+    cookie_secure: bool = False  # set COOKIE_SECURE=true when served over HTTPS
 
     frontend_url: str
 

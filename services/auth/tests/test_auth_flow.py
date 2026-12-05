@@ -1,6 +1,5 @@
 import hashlib
 
-import pytest
 from sqlalchemy import select
 
 from app.db.models import User
@@ -11,7 +10,7 @@ async def test_register_login_and_get_current_user(client, user_payload):
     # 1. Registration instantly returns JWT (JSON string)
     resp = await client.post("/register", json=user_payload)
     assert resp.status_code == 200, resp.text
-    register_token = resp.json()
+    register_token = resp.json()["access_token"]
     assert isinstance(register_token, str) and register_token
 
     # 2. Login using email
@@ -20,7 +19,7 @@ async def test_register_login_and_get_current_user(client, user_payload):
         json={"login": user_payload["email"], "password": user_payload["password"]},
     )
     assert resp.status_code == 200, resp.text
-    token = resp.json()
+    token = resp.json()["access_token"]
 
     # 3. Login using username
     resp = await client.post(
@@ -78,11 +77,6 @@ async def test_protected_endpoint_with_garbage_token_returns_401(client):
     assert resp.status_code == 401
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Phase 0.4: passwords are currently hashed with plain SHA-256. This test "
-    "will start passing after transitioning to bcrypt/argon2 — remove xfail afterwards",
-)
 async def test_password_is_not_stored_as_plain_sha256(
     client, session_maker, user_payload
 ):
@@ -97,3 +91,10 @@ async def test_password_is_not_stored_as_plain_sha256(
 
     plain_sha256 = hashlib.sha256(user_payload["password"].encode()).hexdigest()
     assert user.password_hash != plain_sha256
+
+
+async def test_register_duplicate_username_returns_409(client, user_payload):
+    assert (await client.post("/register", json=user_payload)).status_code == 200
+
+    other = {**user_payload, "email": "other@example.com"}  # same username
+    assert (await client.post("/register", json=other)).status_code == 409
