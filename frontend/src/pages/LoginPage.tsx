@@ -2,13 +2,23 @@
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { authService } from "../api/services";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
+
+const OAUTH_ERRORS: Record<string, string> = {
+  email_not_verified: "Your Google e-mail address is not verified.",
+  account_exists:
+    "An account with this e-mail already exists. Sign in with your password.",
+  google_failed: "Google sign-in failed. Please try again.",
+};
 
 export default function LoginPage() {
   const [loginData, setLoginData] = useState({ login: "", password: "" });
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [error, setError] = useState("");
+  const [searchParams] = useSearchParams();
+  const [error, setError] = useState(
+    OAUTH_ERRORS[searchParams.get("error") ?? ""] ?? "",
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
