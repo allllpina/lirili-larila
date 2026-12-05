@@ -20,14 +20,22 @@ db_manager = DBMManager()
 
 
 async def connect_to_mongo():
-    """Викликається ОДИН РАЗ при старті FastAPI."""
+    """Called ONCE when FastAPI starts."""
     print("Connecting to MongoDB...")
+    db_name = settings.database_name.get_secret_value()
+
+    auth = {}
+    if settings.database_user and settings.database_password:
+        auth = {
+            "username": settings.database_user.get_secret_value(),
+            "password": settings.database_password.get_secret_value(),
+            "authSource": db_name,  # the app user lives in the application database
+        }
+
     db_manager.client = motor.motor_asyncio.AsyncIOMotorClient(
-        settings.database_host, settings.database_port
+        settings.database_host, settings.database_port, **auth
     )
-    db_manager.db = db_manager.client.get_database(
-        settings.database_name.get_secret_value()
-    )
+    db_manager.db = db_manager.client.get_database(db_name)
     print("Connected to MongoDB!")
 
 

@@ -77,15 +77,34 @@ services:
       dockerfile: services/projects/Dockerfile
     env_file: ./.env
     depends_on:
-      - db-tasks
+      db-tasks:
+        condition: service_healthy
     networks:
       - backend
     restart: unless-stopped
 
   db-tasks:
-    image: mongo:latest
+    image: mongo:7.0
+    environment:
+      # With these set, the image starts mongod with authentication enabled.
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      # Read by init-app-user.js
+      APP_DB_NAME: ${DATABASE_NAME}
+      APP_DB_USER: ${DATABASE_USER}
+      APP_DB_PASSWORD: ${DATABASE_PASSWORD}
     volumes:
       - db_tasks_data:/data/db
+      - ./infra/mongo/init-app-user.js:/docker-entrypoint-initdb.d/init-app-user.js:ro
+    healthcheck:
+      # Logging in as the app user only works after the init script has run,
+      # so "healthy" really means "ready for the application".
+      test:
+        - CMD-SHELL
+        - mongosh --quiet -u "$$APP_DB_USER" -p "$$APP_DB_PASSWORD" --authenticationDatabase "$$APP_DB_NAME" "$$APP_DB_NAME" --eval "db.runCommand({ping:1}).ok"
+      interval: 10s
+      timeout: 5s
+      retries: 10
     networks:
       - backend
     restart: unless-stopped

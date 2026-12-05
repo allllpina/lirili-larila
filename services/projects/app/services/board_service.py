@@ -70,18 +70,29 @@ class BoardService:
         return board
 
     async def delete_board(self, board_id: str, user_id: int) -> dict:
-        """(D) Каскадно видаляє дошку і всі її таски"""
+        """(D) Cascade-deletes a board and its tasks.
+
+        Unlink first, delete second: a crash in between leaves invisible orphans
+        (removed by the parent's cascade), never a dangling id in the page.
+        """
         board = await self.get_board(board_id, user_id)
-        if not board:
-            raise NotFoundError(f"Board {board_id} not found")
-
-        deleted_tasks_count = await self.task_repo.delete_by_board_id(board_id)
-
-        await self.board_repo.delete(board_id)
 
         await self.page_repo.remove_board_id(board.page_id, board_id)
+        deleted_tasks_count = await self.task_repo.delete_by_board_id(board_id)
+        await self.board_repo.delete(board_id)
 
         return {"deleted_board": board_id, "deleted_tasks": deleted_tasks_count}
+
+    async def delete_boards_of_page(self, page_id: str, user_id: int) -> dict:
+        """Cascade by reference: boards are found through board.page_id, so
+        boards missing from page.board_ids are not left behind."""
+        deleted_boards = 0
+        deleted_tasks = 0
+        for board in await self.board_repo.get_by_page_id(page_id):
+            report = await self.delete_board(board.id, user_id)
+            deleted_boards += 1
+            deleted_tasks += report["deleted_tasks"]
+        return {"deleted_boards": deleted_boards, "deleted_tasks": deleted_tasks}
 
     async def update_board(
         self, board_id: str, update_data: BoardUpdate, user_id: int
@@ -119,13 +130,11 @@ class BoardService:
         return new_task
 
     async def delete_task(self, task_id: str, user_id: int) -> dict:
-        """(D) Видаляє таск і відв'язує його"""
+        """(D) Deletes a task (unlink from the board first)."""
         task = await self.task_service.get_task(task_id, user_id)
-        if not task:
-            raise NotFoundError(f"Task {task_id} not found")
 
-        await self.task_repo.delete(task_id)
         await self.board_repo.remove_task_id(task.board_id, task.id)
+        await self.task_repo.delete(task_id)
 
         return {"deleted_task": task.id}
 

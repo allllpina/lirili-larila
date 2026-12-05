@@ -50,3 +50,10 @@ def test_ws_receives_a_broadcast_when_a_page_is_created(client, alice, alice_tok
     # WebSocket payloads come from model_dump(), so the key is "id" (HTTP uses "_id").
     assert message["content"]["id"] == page["_id"]
     assert message["content"]["name"] == "Live page"
+
+
+def test_ws_rejects_an_unknown_project(client, alice_token):
+    with pytest.raises(WebSocketDisconnect) as exc_info:
+        with client.websocket_connect(ws_url("no-such-project", alice_token)):
+            pass
+    assert exc_info.value.code == POLICY_VIOLATION

@@ -59,14 +59,12 @@ class ProjectService:
         return new_project
 
     async def get_project(self, project_id: str, user_id: int) -> ProjectDocument:
-        """(R) Отримати проект."""
-        # Спочатку перевірка доступу, бо ми не знаємо чи існує проект,
-        # але users_repo.check_access перевіряє права по 'users' колекції
-        await self._ensure_access(user_id, project_id)
-
+        """(R) Get a project (404 if it does not exist, 403 if the user is not allowed)."""
         project = await self.project_repo.get_by_id(project_id)
         if not project:
             raise NotFoundError(f"Project {project_id} not found")
+
+        await self._ensure_access(user_id, project_id)
         return project
 
     async def get_user_projects(self, user_id: int) -> List[ProjectDocument]:
@@ -97,27 +95,20 @@ class ProjectService:
         return ret
 
     async def delete_project(self, project_id: str, user_id: int) -> dict:
-        """(D) Каскадно видаляє проект -> сторінки -> дошки -> таски"""
-        project = await self.get_project(project_id, user_id)
-        if not project:
-            raise NotFoundError(f"Project {project_id} not found")
+        """(D) Cascade-deletes a project -> pages -> boards -> tasks.
 
-        deleted_pages = 0
-        deleted_boards = 0
-        deleted_tasks = 0
+        Cascade by project_id (every child carries it), bottom-up. The project
+        document and its access record go last, so a failed delete can simply
+        be retried by the user: every step is idempotent.
+        """
+        await self.get_project(project_id, user_id)
 
-        # 1. Ієрархічно викликаємо PageService
-        for page_id in project.page_ids:
-            try:
-                report = await self.page_service.delete_page(page_id, user_id)
-                deleted_pages += 1
-                deleted_boards += report.get("deleted_boards", 0)
-                deleted_tasks += report.get("deleted_tasks", 0)
-            except NotFoundError:
-                pass
+        deleted_tasks = await self.task_repo.delete_by_project_id(project_id)
+        deleted_boards = await self.board_repo.delete_by_project_id(project_id)
+        deleted_pages = await self.page_repo.delete_by_project_id(project_id)
 
-        # 2. Видаляємо сам проект
         await self.project_repo.delete(project_id)
+        await self.users_repo.delete(project_id)
 
         return {
             "deleted_project": project_id,

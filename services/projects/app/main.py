@@ -5,13 +5,15 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routers import boards, pages, projects, tasks
 from app.core.config import get_settings
-from app.db.mongo import close_mongo_connection, connect_to_mongo
+from app.db.indexes import ensure_indexes
+from app.db.mongo import close_mongo_connection, connect_to_mongo, db_manager
 from app.realtime.hub import WSHub
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await connect_to_mongo()
+    await ensure_indexes(db_manager.db)
 
     app.state.SOCKETS = WSHub()
     yield

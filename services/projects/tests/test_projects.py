@@ -1,8 +1,6 @@
 import uuid
 from datetime import timedelta
 
-import pytest
-
 from tests.helpers import ALICE, BOB, collaborator, create_project, make_token
 
 
@@ -84,21 +82,11 @@ def test_expired_token_returns_401(client):
     assert resp.status_code == 401
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Roadmap 0.7: UsersRepository.check_access does record['users'] on None, "
-    "so an unknown project currently produces a 500. Expected: 404.",
-)
 def test_unknown_project_returns_404(client, alice):
     resp = client.get(f"/projects/get_project/{uuid.uuid4()}", headers=alice)
     assert resp.status_code == 404
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Roadmap 0.5: deleting a project leaves its record in the 'users' "
-    "collection behind. Remove the marker once it is cleaned up.",
-)
 def test_delete_project_removes_the_access_record(client, alice, mongo_db):
     project = create_project(client, alice)
     client.delete(f"/projects/delete_project/{project['_id']}", headers=alice)

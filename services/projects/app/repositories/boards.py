@@ -42,6 +42,12 @@ class BoardRepository:
         result: DeleteResult = await self.collection.delete_many({"page_id": page_id})
         return result.deleted_count
 
+    async def delete_by_project_id(self, project_id: str) -> int:
+        result: DeleteResult = await self.collection.delete_many(
+            {"project_id": project_id}
+        )
+        return result.deleted_count
+
     async def add_task_id(self, board_id: str, task_id: str):
         result: UpdateResult = await self.collection.update_one(
             {"_id": board_id}, {"$push": {"task_ids": task_id}}

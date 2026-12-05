@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     google_ai_api_key: SecretStr
     google_model: str
 
+    database_user: SecretStr | None = None  # None = connect without authentication
+    database_password: SecretStr | None = None
+
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
         env_file_encoding="utf-8",
