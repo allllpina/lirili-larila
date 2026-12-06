@@ -1,13 +1,13 @@
 import uuid
 from typing import List
 
-from app.db.models import ProjectDocument
+from app.db.models import ProjectDocument, Role
 from app.repositories import (
+    AccessRepository,
     BoardRepository,
     PageRepository,
     ProjectRepository,
     TaskRepository,
-    UsersRepository,
 )
 from app.schemas.projects import (
     FullBoard,
@@ -18,8 +18,9 @@ from app.schemas.projects import (
     ProjectUpdate,
 )
 
-from .exceptions import BusinessLogicError, NotFoundError, PermissionDeniedError
+from .exceptions import BusinessLogicError, NotFoundError
 from .page_service import PageService
+from .permissions import ensure_role
 
 
 class ProjectService:
@@ -29,34 +30,30 @@ class ProjectService:
         page_repo: PageRepository,  # Потрібні для LLM dump
         board_repo: BoardRepository,  # Потрібні для LLM dump
         task_repo: TaskRepository,  # Потрібні для LLM dump
-        users_repo: UsersRepository,
+        access_repo: AccessRepository,
         page_service: PageService,
     ):
         self.project_repo = project_repo
         self.page_repo = page_repo
         self.board_repo = board_repo
         self.task_repo = task_repo
-        self.users_repo = users_repo
+        self.access_repo = access_repo
         self.page_service = page_service
 
-    async def _ensure_access(self, user_id: int, project_id: str):
-        if not await self.users_repo.check_access(project_id, user_id):
-            raise PermissionDeniedError(f"Access denied to project {project_id}")
+    async def _ensure_access(
+        self, user_id: int, project_id: str, minimum: Role = "viewer"
+    ):
+        await ensure_role(self.access_repo, user_id, project_id, minimum)
 
     async def create_project(
         self, project_data: ProjectCreate, user_id: int
     ) -> ProjectDocument:
-        """(C) Створює проект"""
+        """(C) Creates a project; the authenticated user becomes its owner."""
         doc_data = project_data.model_dump()
         doc_data["_id"] = str(uuid.uuid4())
+        doc_data["admin_id"] = user_id
         doc_data["page_ids"] = []
-        new_project = await self.project_repo.create(doc_data)
-
-        await self.users_repo.set_users(
-            new_project.id, new_project.name, user_id, new_project.collaborators
-        )
-
-        return new_project
+        return await self.project_repo.create(doc_data)
 
     async def get_project(self, project_id: str, user_id: int) -> ProjectDocument:
         """(R) Get a project (404 if it does not exist, 403 if the user is not allowed)."""
@@ -85,14 +82,7 @@ class ProjectService:
         if not success:
             raise NotFoundError(f"Project {project_id} not found or no changes made")
 
-        ret = await self.project_repo.get_by_id(project_id)
-
-        if update_data.collaborators:
-            await self.users_repo.update_users(
-                project_id, ret.admin_id, update_data.collaborators
-            )
-
-        return ret
+        return await self.project_repo.get_by_id(project_id)
 
     async def delete_project(self, project_id: str, user_id: int) -> dict:
         """(D) Cascade-deletes a project -> pages -> boards -> tasks.
@@ -108,7 +98,6 @@ class ProjectService:
         deleted_pages = await self.page_repo.delete_by_project_id(project_id)
 
         await self.project_repo.delete(project_id)
-        await self.users_repo.delete(project_id)
 
         return {
             "deleted_project": project_id,

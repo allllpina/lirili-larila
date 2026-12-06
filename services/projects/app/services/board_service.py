@@ -1,11 +1,11 @@
 import uuid
 
-from app.db.models import BoardDocument, TaskDocument
+from app.db.models import BoardDocument, Role, TaskDocument
 from app.repositories import (
+    AccessRepository,
     BoardRepository,
     PageRepository,
     TaskRepository,
-    UsersRepository,
 )
 from app.schemas.projects import (
     BoardCreate,
@@ -15,7 +15,8 @@ from app.schemas.projects import (
     TaskPriceInfo,
 )
 
-from .exceptions import BusinessLogicError, NotFoundError, PermissionDeniedError
+from .exceptions import BusinessLogicError, NotFoundError
+from .permissions import ensure_role
 from .task_service import TaskService
 
 
@@ -25,18 +26,19 @@ class BoardService:
         task_repo: TaskRepository,
         board_repo: BoardRepository,
         page_repo: PageRepository,
-        users_repo: UsersRepository,
+        access_repo: AccessRepository,
         task_service: TaskService,
     ):
         self.task_repo = task_repo
         self.board_repo = board_repo
         self.page_repo = page_repo
-        self.users_repo = users_repo
+        self.access_repo = access_repo
         self.task_service = task_service
 
-    async def _ensure_access(self, user_id: int, project_id: str):
-        if not await self.users_repo.check_access(project_id, user_id):
-            raise PermissionDeniedError(f"Access denied to project {project_id}")
+    async def _ensure_access(
+        self, user_id: int, project_id: str, minimum: Role = "viewer"
+    ):
+        await ensure_role(self.access_repo, user_id, project_id, minimum)
 
     async def create_board(
         self, board_data: BoardCreate, page_id: str, user_id: int

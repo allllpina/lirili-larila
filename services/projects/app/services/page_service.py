@@ -1,11 +1,12 @@
 import uuid
 
-from app.db.models import PageDocument
-from app.repositories import PageRepository, ProjectRepository, UsersRepository
+from app.db.models import PageDocument, Role
+from app.repositories import AccessRepository, PageRepository, ProjectRepository
 from app.schemas.projects import PageCreate, PagePriceInfo, PageUpdate
 
 from .board_service import BoardService  # Використовуємо BoardService для каскаду
-from .exceptions import BusinessLogicError, NotFoundError, PermissionDeniedError
+from .exceptions import BusinessLogicError, NotFoundError
+from .permissions import ensure_role
 
 
 class PageService:
@@ -13,17 +14,18 @@ class PageService:
         self,
         page_repo: PageRepository,
         project_repo: ProjectRepository,
-        users_repo: UsersRepository,
+        access_repo: AccessRepository,
         board_service: BoardService,
     ):
         self.page_repo = page_repo
         self.project_repo = project_repo
-        self.users_repo = users_repo
+        self.access_repo = access_repo
         self.board_service = board_service  # Сервіс викликає інший сервіс
 
-    async def _ensure_access(self, user_id: int, project_id: str):
-        if not await self.users_repo.check_access(project_id, user_id):
-            raise PermissionDeniedError(f"Access denied to project {project_id}")
+    async def _ensure_access(
+        self, user_id: int, project_id: str, minimum: Role = "viewer"
+    ):
+        await ensure_role(self.access_repo, user_id, project_id, minimum)
 
     async def create_page(
         self, page_data: PageCreate, project_id: str, user_id: int

@@ -1,24 +1,22 @@
 from typing import List, Tuple
 
-from app.db.models import TaskDocument
-from app.repositories import TaskRepository, UsersRepository
+from app.db.models import Role, TaskDocument
+from app.repositories import AccessRepository, TaskRepository
 from app.schemas.projects import CollaboratorCostInfo, TaskUpdate
 
-from .exceptions import BusinessLogicError, NotFoundError, PermissionDeniedError
+from .exceptions import BusinessLogicError, NotFoundError
+from .permissions import ensure_role
 
 
 class TaskService:
-    def __init__(self, task_repo: TaskRepository, users_repo: UsersRepository):
+    def __init__(self, task_repo: TaskRepository, access_repo: AccessRepository):
         self.task_repo = task_repo
-        self.users_repo = users_repo
+        self.access_repo = access_repo
 
-    async def _ensure_access(self, user_id: int, project_id: str):
-        """Внутрішній метод перевірки доступу."""
-        has_access = await self.users_repo.check_access(project_id, user_id)
-        if not has_access:
-            raise PermissionDeniedError(
-                f"User {user_id} does not have access to project {project_id}"
-            )
+    async def _ensure_access(
+        self, user_id: int, project_id: str, minimum: Role = "viewer"
+    ):
+        await ensure_role(self.access_repo, user_id, project_id, minimum)
 
     async def get_task(self, task_id: str, user_id: int) -> TaskDocument:
         """(R) Отримує один таск"""

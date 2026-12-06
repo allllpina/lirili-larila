@@ -5,13 +5,13 @@ from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisco
 from app.ai.gemini import ExpectedResponse as AIResponse
 from app.ai.gemini import GoogleAIProcessor as AI
 from app.api.deps import (
+    get_access_repo,
     get_project_service,
     get_task_service,
     get_user_data,
-    get_users_repo,
 )
 from app.core.security import decode_jwt_token
-from app.repositories import UsersRepository
+from app.repositories import AccessRepository
 from app.schemas.projects import (
     FullProject,
     ProjectCreate,
@@ -143,7 +143,7 @@ async def get_ai_evaluation(
 async def websocket_endpoint(
     websocket: WebSocket,
     project_id: str,
-    users_repo: UsersRepository = Depends(get_users_repo),
+    access_repo: AccessRepository = Depends(get_access_repo),
 ):
     token = websocket.query_params.get("token")
 
@@ -158,8 +158,8 @@ async def websocket_endpoint(
         await websocket.close(code=1008, reason="Invalid Token")
         return
 
-    is_accessible = await users_repo.check_access(project_id, user_id)
-    if not is_accessible:
+    role = await access_repo.get_role(project_id, user_id)
+    if role is None:
         await websocket.close(code=1008, reason="Access Denied")
         return
 
