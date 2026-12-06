@@ -8,7 +8,7 @@ Role = Literal["owner", "editor", "viewer"]
 class Collaborator(BaseModel):
     usr_id: int
     role: str  # job title, e.g. "developer" (NOT a permission)
-    salary: float
+    salary: float | None = None  # None = hidden from this viewer (or not set)
     # What the member may do in the project. The owner is `admin_id`, not an entry here.
     # Documents from before permissions existed have no value: they were editors.
     permission: Literal["editor", "viewer"] = "editor"

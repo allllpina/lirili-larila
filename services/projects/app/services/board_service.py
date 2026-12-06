@@ -14,6 +14,7 @@ from app.schemas.projects import (
     TaskCreate,
     TaskPriceInfo,
 )
+from app.services.rates import resolve_task_collaborators, without_rates
 
 from .exceptions import BusinessLogicError, NotFoundError
 from .permissions import ensure_role
@@ -127,11 +128,15 @@ class BoardService:
         task_dict["_id"] = str(uuid.uuid4())
         task_dict["board_id"] = board.id
         task_dict["project_id"] = board.project_id
-        task_dict["time_to_complete"] = None
+
+        resolved = await resolve_task_collaborators(
+            self.access_repo, board.project_id, task_data.collaborators
+        )
+        task_dict["collaborators"] = [c.model_dump() for c in resolved]
 
         new_task = await self.task_repo.create(task_dict)
         await self.board_repo.add_task_id(board.id, new_task.id)
-        return new_task
+        return without_rates(new_task)
 
     async def delete_task(self, task_id: str, user_id: int) -> dict:
         """(D) Deletes a task (unlink from the board first)."""

@@ -18,6 +18,7 @@ from app.schemas.projects import (
     ProjectPriceReport,
     ProjectUpdate,
 )
+from app.services.rates import hide_rates, without_rates
 
 from .exceptions import BusinessLogicError, NotFoundError, PermissionDeniedError
 from .page_service import PageService
@@ -46,6 +47,12 @@ class ProjectService:
     ) -> Role:
         return await ensure_role(self.access_repo, user_id, project_id, minimum)
 
+    def _present(self, project: ProjectDocument, user_id: int) -> ProjectDocument:
+        """Non-owners see only their own rate."""
+        if project.my_role != "owner":
+            project.collaborators = hide_rates(project.collaborators, keep_for=user_id)
+        return project
+
     async def create_project(
         self, project_data: ProjectCreate, user_id: int
     ) -> ProjectDocument:
@@ -67,7 +74,7 @@ class ProjectService:
             raise NotFoundError(f"Project {project_id} not found")
 
         project.my_role = await self._ensure_access(user_id, project_id, minimum)
-        return project
+        return self._present(project, user_id)
 
     async def get_user_projects(self, user_id: int) -> List[ProjectDocument]:
         """(R) All projects the user is a member of, with their role in each."""
@@ -78,6 +85,7 @@ class ProjectService:
                 [c.model_dump() for c in project.collaborators],
                 user_id,
             )
+            self._present(project, user_id)
         return projects
 
     async def update_project(
@@ -99,7 +107,7 @@ class ProjectService:
 
         updated = await self.project_repo.get_by_id(project_id)
         updated.my_role = project.my_role
-        return updated
+        return self._present(updated, user_id)
 
     async def delete_project(self, project_id: str, user_id: int) -> dict:
         """(D) Cascade-deletes a project -> pages -> boards -> tasks.
@@ -134,6 +142,8 @@ class ProjectService:
         if not project:
             raise NotFoundError(f"Project {project_id} not found")
 
+        project.collaborators = hide_rates(project.collaborators)
+
         full_pages = []
         pages = await self.page_repo.get_by_project_id(project.id)
 
@@ -142,6 +152,8 @@ class ProjectService:
             boards = await self.board_repo.get_by_page_id(page.id)
             for board in boards:
                 tasks = await self.task_repo.get_by_board_id(board.id)
+                tasks = [without_rates(t) for t in tasks]
+
                 full_boards.append(FullBoard(**board.model_dump(), tasks=tasks))
             full_pages.append(FullPage(**page.model_dump(), boards=full_boards))
 

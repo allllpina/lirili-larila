@@ -24,6 +24,18 @@ class AccessRepository:
             project["admin_id"], project.get("collaborators", []), user_id
         )
 
+    async def get_rates(self, project_id: str) -> dict[int, float]:
+        """Hourly rate of every member. The owner counts as 0 unless listed as a collaborator."""
+        project = await self.collection.find_one(
+            {"_id": project_id}, {"admin_id": 1, "collaborators": 1}
+        )
+        if project is None:
+            return {}
+        rates = {project["admin_id"]: 0.0}
+        for collaborator in project.get("collaborators", []):
+            rates[collaborator["usr_id"]] = collaborator.get("salary") or 0.0
+        return rates
+
 
 def resolve_role(admin_id: int, collaborators: list[dict], user_id: int) -> Role | None:
     """Pure role lookup over plain data (a project document's fields)."""

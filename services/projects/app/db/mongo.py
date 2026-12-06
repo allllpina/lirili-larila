@@ -1,5 +1,5 @@
 import motor.motor_asyncio
-from pymongo.asynchronous.database import AsyncDatabase
+from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 
 from app.core.config import get_settings
 
@@ -12,8 +12,8 @@ class DBMManager:
     для всього життєвого циклу додатку.
     """
 
-    client: motor.motor_asyncio.AsyncIOMotorClient = None
-    db: AsyncDatabase = None
+    client: AsyncIOMotorClient = None
+    db: AsyncIOMotorDatabase = None
 
 
 db_manager = DBMManager()
@@ -40,13 +40,15 @@ async def connect_to_mongo():
 
 
 async def close_mongo_connection():
-    """Викликається ОДИН РАЗ при зупинці FastAPI."""
     print("Closing MongoDB connection...")
-    db_manager.client.close()
+    if db_manager.client is not None:
+        db_manager.client.close()
+        db_manager.client = None
+        db_manager.db = None
     print("Connection closed.")
 
 
-def get_database() -> AsyncDatabase:
+def get_database() -> AsyncIOMotorDatabase:
     """
     Це залежність, яка просто повертає
     вже існуючий об'єкт 'db' з менеджера.

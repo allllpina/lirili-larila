@@ -3,6 +3,7 @@ from typing import List, Tuple
 from app.db.models import Role, TaskDocument
 from app.repositories import AccessRepository, TaskRepository
 from app.schemas.projects import CollaboratorCostInfo, TaskUpdate
+from app.services.rates import resolve_task_collaborators, without_rates
 
 from .exceptions import BusinessLogicError, NotFoundError
 from .permissions import ensure_role
@@ -27,32 +28,28 @@ class TaskService:
             raise NotFoundError(f"Task {task_id} not found")
 
         await self._ensure_access(user_id, task.project_id, minimum)
-        return task
+        return without_rates(task)
 
     async def update_task(
         self, task_id: str, update_data: TaskUpdate, user_id: int
     ) -> TaskDocument | None:
         """(U) Оновити таск із перевіркою доступу."""
-        # 1. Спочатку дістаємо таск, щоб дізнатись project_id
-        _ = await self.get_task(task_id, user_id, "editor")
+        task = await self.get_task(task_id, user_id, "editor")
 
-        # 2. Перевіряємо, чи є дані для оновлення
         update_dict = update_data.model_dump(exclude_unset=True)
         if not update_dict:
             raise BusinessLogicError("No fields to update provided")
 
-        # 3. Оновлюємо
-        success = await self.task_repo.update(
-            task_id, update_dict
-        )  # Переконайся, що додав update в репо!
+        if update_data.collaborators is not None:
+            resolved = await resolve_task_collaborators(
+                self.access_repo, task.project_id, update_data.collaborators
+            )
+            update_dict["collaborators"] = [c.model_dump() for c in resolved]
+        success = await self.task_repo.update(task_id, update_dict)
         if not success:
-            # Рідкісний кейс, якщо таск видалили між читанням і записом
             raise NotFoundError(f"Task {task_id} could not be updated")
 
-        # 4. Повертаємо оновлений документ
-        return await self.task_repo.get_by_id(task_id)
-
-    # (D) Delete для таска буде в BoardService (бо таск не може існувати без дошки)
+        return without_rates(await self.task_repo.get_by_id(task_id))
 
     async def calculate_task_price_details(
         self, task: TaskDocument
