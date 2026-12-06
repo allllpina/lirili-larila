@@ -15,24 +15,26 @@ class TaskService:
 
     async def _ensure_access(
         self, user_id: int, project_id: str, minimum: Role = "viewer"
-    ):
-        await ensure_role(self.access_repo, user_id, project_id, minimum)
+    ) -> Role:
+        return await ensure_role(self.access_repo, user_id, project_id, minimum)
 
-    async def get_task(self, task_id: str, user_id: int) -> TaskDocument:
+    async def get_task(
+        self, task_id: str, user_id: int, minimum: Role = "viewer"
+    ) -> TaskDocument:
         """(R) Отримує один таск"""
         task = await self.task_repo.get_by_id(task_id)
         if not task:
             raise NotFoundError(f"Task {task_id} not found")
 
-        await self._ensure_access(user_id, task.project_id)
+        await self._ensure_access(user_id, task.project_id, minimum)
         return task
 
     async def update_task(
         self, task_id: str, update_data: TaskUpdate, user_id: int
-    ) -> TaskDocument:
+    ) -> TaskDocument | None:
         """(U) Оновити таск із перевіркою доступу."""
         # 1. Спочатку дістаємо таск, щоб дізнатись project_id
-        _ = await self.get_task(task_id, user_id)
+        _ = await self.get_task(task_id, user_id, "editor")
 
         # 2. Перевіряємо, чи є дані для оновлення
         update_dict = update_data.model_dump(exclude_unset=True)

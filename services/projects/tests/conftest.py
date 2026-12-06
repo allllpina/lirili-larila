@@ -36,7 +36,7 @@ from pymongo import MongoClient  # noqa: E402
 from pymongo.errors import PyMongoError  # noqa: E402
 
 from app.main import app  # noqa: E402
-from tests.helpers import ALICE, BOB, auth_headers, make_token  # noqa: E402
+from tests.helpers import ALICE, BOB, CAROL, auth_headers, make_token  # noqa: E402
 
 
 @pytest.fixture(scope="session")
@@ -90,3 +90,13 @@ def alice_token():
 @pytest.fixture
 def bob_token():
     return make_token(BOB, "bob")
+
+
+@pytest.fixture
+def carol():
+    return auth_headers(CAROL)
+
+
+@pytest.fixture
+def carol_token():
+    return make_token(CAROL, "carol")

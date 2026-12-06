@@ -55,16 +55,16 @@ def test_endpoints_require_authentication(client):
     assert resp.status_code in (401, 403)
 
 
-def test_any_collaborator_can_delete_the_project(client, alice, bob):
-    """Characterization test: documents CURRENT behaviour.
-
-    Roadmap 0.6 introduces owner/editor/viewer roles; once only the owner may
-    delete a project, flip this assertion to 403.
-    """
+def test_a_collaborator_cannot_delete_the_project(client, alice, bob):
     project = create_project(client, alice, collaborators=[collaborator(BOB)])
 
     resp = client.delete(f"/projects/delete_project/{project['_id']}", headers=bob)
-    assert resp.status_code == 200
+
+    assert resp.status_code == 403
+    assert (
+        client.get(f"/projects/get_project/{project['_id']}", headers=alice).status_code
+        == 200
+    )
 
 
 def test_garbage_token_returns_401(client):

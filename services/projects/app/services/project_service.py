@@ -9,6 +9,7 @@ from app.repositories import (
     ProjectRepository,
     TaskRepository,
 )
+from app.repositories.access import resolve_role
 from app.schemas.projects import (
     FullBoard,
     FullPage,
@@ -18,7 +19,7 @@ from app.schemas.projects import (
     ProjectUpdate,
 )
 
-from .exceptions import BusinessLogicError, NotFoundError
+from .exceptions import BusinessLogicError, NotFoundError, PermissionDeniedError
 from .page_service import PageService
 from .permissions import ensure_role
 
@@ -42,8 +43,8 @@ class ProjectService:
 
     async def _ensure_access(
         self, user_id: int, project_id: str, minimum: Role = "viewer"
-    ):
-        await ensure_role(self.access_repo, user_id, project_id, minimum)
+    ) -> Role:
+        return await ensure_role(self.access_repo, user_id, project_id, minimum)
 
     async def create_project(
         self, project_data: ProjectCreate, user_id: int
@@ -51,38 +52,54 @@ class ProjectService:
         """(C) Creates a project; the authenticated user becomes its owner."""
         doc_data = project_data.model_dump()
         doc_data["_id"] = str(uuid.uuid4())
-        doc_data["admin_id"] = user_id
+        doc_data["admin_id"] = user_id  # never trust the client for this
         doc_data["page_ids"] = []
-        return await self.project_repo.create(doc_data)
+        project = await self.project_repo.create(doc_data)
+        project.my_role = "owner"
+        return project
 
-    async def get_project(self, project_id: str, user_id: int) -> ProjectDocument:
+    async def get_project(
+        self, project_id: str, user_id: int, minimum: Role = "viewer"
+    ) -> ProjectDocument:
         """(R) Get a project (404 if it does not exist, 403 if the user is not allowed)."""
         project = await self.project_repo.get_by_id(project_id)
         if not project:
             raise NotFoundError(f"Project {project_id} not found")
 
-        await self._ensure_access(user_id, project_id)
+        project.my_role = await self._ensure_access(user_id, project_id, minimum)
         return project
 
     async def get_user_projects(self, user_id: int) -> List[ProjectDocument]:
-        """(R) Отримати список усіх проектів користувача."""
-        return await self.project_repo.get_projects_by_user(user_id)
+        """(R) All projects the user is a member of, with their role in each."""
+        projects = await self.project_repo.get_projects_by_user(user_id)
+        for project in projects:
+            project.my_role = resolve_role(
+                project.admin_id,
+                [c.model_dump() for c in project.collaborators],
+                user_id,
+            )
+        return projects
 
     async def update_project(
         self, project_id: str, update_data: ProjectUpdate, user_id: int
     ) -> ProjectDocument:
-        """(U) Оновлює проект"""
-        await self._ensure_access(user_id, project_id)
+        """(U) Name/description: editors. Members, permissions and rates: owner only."""
+        project = await self.get_project(project_id, user_id, "editor")
 
         update_dict = update_data.model_dump(exclude_unset=True)
         if not update_dict:
             raise BusinessLogicError("No fields to update")
+        if "collaborators" in update_dict and project.my_role != "owner":
+            raise PermissionDeniedError(
+                "Only the owner can change members, permissions and rates"
+            )
 
-        success = await self.project_repo.update(project_id, update_dict)
-        if not success:
+        if not await self.project_repo.update(project_id, update_dict):
             raise NotFoundError(f"Project {project_id} not found or no changes made")
 
-        return await self.project_repo.get_by_id(project_id)
+        updated = await self.project_repo.get_by_id(project_id)
+        updated.my_role = project.my_role
+        return updated
 
     async def delete_project(self, project_id: str, user_id: int) -> dict:
         """(D) Cascade-deletes a project -> pages -> boards -> tasks.
@@ -91,7 +108,7 @@ class ProjectService:
         document and its access record go last, so a failed delete can simply
         be retried by the user: every step is idempotent.
         """
-        await self.get_project(project_id, user_id)
+        await self.get_project(project_id, user_id, "owner")
 
         deleted_tasks = await self.task_repo.delete_by_project_id(project_id)
         deleted_boards = await self.board_repo.delete_by_project_id(project_id)
@@ -113,7 +130,7 @@ class ProjectService:
         Збирає (гідратує) повний JSON проекту для LLM.
         """
 
-        project = await self.get_project(project_id, user_id)
+        project = await self.get_project(project_id, user_id, "owner")
         if not project:
             raise NotFoundError(f"Project {project_id} not found")
 
@@ -137,7 +154,7 @@ class ProjectService:
         Розраховує фінансовий звіт для проекту,
         делегуючи роботу сервісу сторінок.
         """
-        project = await self.get_project(project_id, user_id)
+        project = await self.get_project(project_id, user_id, "owner")
         if not project:
             raise NotFoundError(f"Project {project_id} not found")
 

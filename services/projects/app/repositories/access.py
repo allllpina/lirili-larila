@@ -20,10 +20,17 @@ class AccessRepository:
         )
         if project is None:
             return None
-        if project["admin_id"] == user_id:
-            return "owner"
-        for collaborator in project.get("collaborators", []):
-            if collaborator["usr_id"] == user_id:
-                # Documents from before permissions existed have no value: they were editors.
-                return collaborator.get("permission", "editor")
-        return None
+        return resolve_role(
+            project["admin_id"], project.get("collaborators", []), user_id
+        )
+
+
+def resolve_role(admin_id: int, collaborators: list[dict], user_id: int) -> Role | None:
+    """Pure role lookup over plain data (a project document's fields)."""
+    if admin_id == user_id:
+        return "owner"
+    for collaborator in collaborators:
+        if collaborator["usr_id"] == user_id:
+            # Documents from before permissions existed have no value: they were editors.
+            return collaborator.get("permission", "editor")
+    return None

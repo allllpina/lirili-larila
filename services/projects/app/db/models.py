@@ -106,5 +106,7 @@ class ProjectDocument(BaseModel):
 
     page_ids: List[str] = []
 
+    my_role: Role | None = None  # computed per request, never stored
+
     class Config:
         populate_by_name = True
