@@ -7,10 +7,13 @@ export interface User {
   email: string;
 }
 
+export type Role = "owner" | "editor" | "viewer";
+
 export interface Collaborator {
   usr_id: number;
-  role: string;
-  salary: number;
+  role: string; // job title, not a permission
+  salary: number | null; // null = hidden from this viewer
+  permission?: "editor" | "viewer";
 }
 
 export interface LoginRequest {
@@ -61,6 +64,7 @@ export interface Project {
   cost: number;
   page_ids: string[];
   collaborators: Collaborator[];
+  my_role?: Role;
 }
 
 export interface Page {

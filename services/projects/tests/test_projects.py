@@ -55,16 +55,16 @@ def test_endpoints_require_authentication(client):
     assert resp.status_code in (401, 403)
 
 
-def test_any_collaborator_can_delete_the_project(client, alice, bob):
-    """Characterization test: documents CURRENT behaviour.
-
-    Roadmap 0.6 introduces owner/editor/viewer roles; once only the owner may
-    delete a project, flip this assertion to 403.
-    """
+def test_a_collaborator_cannot_delete_the_project(client, alice, bob):
     project = create_project(client, alice, collaborators=[collaborator(BOB)])
 
     resp = client.delete(f"/projects/delete_project/{project['_id']}", headers=bob)
-    assert resp.status_code == 200
+
+    assert resp.status_code == 403
+    assert (
+        client.get(f"/projects/get_project/{project['_id']}", headers=alice).status_code
+        == 200
+    )
 
 
 def test_garbage_token_returns_401(client):
@@ -87,8 +87,70 @@ def test_unknown_project_returns_404(client, alice):
     assert resp.status_code == 404
 
 
-def test_delete_project_removes_the_access_record(client, alice, mongo_db):
+def test_adding_a_collaborator_grants_access(client, alice, bob):
     project = create_project(client, alice)
-    client.delete(f"/projects/delete_project/{project['_id']}", headers=alice)
+    assert (
+        client.get(f"/projects/get_project/{project['_id']}", headers=bob).status_code
+        == 403
+    )
 
-    assert mongo_db["users"].find_one({"_id": project["_id"]}) is None
+    client.put(
+        "/projects/edit_project",
+        headers=alice,
+        params={"project_id": project["_id"]},
+        json={"collaborators": [collaborator(BOB)]},
+    )
+
+    assert (
+        client.get(f"/projects/get_project/{project['_id']}", headers=bob).status_code
+        == 200
+    )
+
+
+def test_removing_all_collaborators_revokes_their_access(client, alice, bob):
+    project = create_project(client, alice, collaborators=[collaborator(BOB)])
+
+    resp = client.put(
+        "/projects/edit_project",
+        headers=alice,
+        params={"project_id": project["_id"]},
+        json={"collaborators": []},
+    )
+
+    assert resp.status_code == 200
+    assert (
+        client.get(f"/projects/get_project/{project['_id']}", headers=bob).status_code
+        == 403
+    )
+
+
+def test_the_owner_is_the_authenticated_user_not_the_request_body(client, alice, bob):
+    # Bob claims Alice is the admin; the server must ignore that.
+    project = create_project(client, bob, admin_id=ALICE)
+
+    assert project["admin_id"] == BOB
+    assert (
+        client.get(f"/projects/get_project/{project['_id']}", headers=alice).status_code
+        == 403
+    )
+
+
+def test_projects_from_before_permissions_existed_still_work(client, bob, mongo_db):
+    mongo_db["projects"].insert_one(
+        {
+            "_id": "legacy-project",
+            "admin_id": ALICE,
+            "name": "Legacy",
+            "description": "",
+            "collaborators": [
+                {"usr_id": BOB, "role": "dev", "salary": 1.0}
+            ],  # no "permission"
+            "cost": 0.0,
+            "page_ids": [],
+        }
+    )
+
+    resp = client.get("/projects/get_project/legacy-project", headers=bob)
+
+    assert resp.status_code == 200
+    assert resp.json()["collaborators"][0]["permission"] == "editor"

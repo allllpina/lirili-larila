@@ -5,13 +5,13 @@ from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisco
 from app.ai.gemini import ExpectedResponse as AIResponse
 from app.ai.gemini import GoogleAIProcessor as AI
 from app.api.deps import (
+    get_access_repo,
     get_project_service,
     get_task_service,
     get_user_data,
-    get_users_repo,
 )
 from app.core.security import decode_jwt_token
-from app.repositories import UsersRepository
+from app.repositories import AccessRepository
 from app.schemas.projects import (
     FullProject,
     ProjectCreate,
@@ -20,7 +20,11 @@ from app.schemas.projects import (
     ProjectUpdate,
     TaskUpdate,
 )
-from app.services.exceptions import NotFoundError, PermissionDeniedError
+from app.services.exceptions import (
+    BusinessLogicError,
+    NotFoundError,
+    PermissionDeniedError,
+)
 from app.services.project_service import ProjectService
 from app.services.task_service import TaskService
 
@@ -43,13 +47,8 @@ async def get_project(
     user_data: dict = Depends(get_user_data),
     service: ProjectService = Depends(get_project_service),
 ):
-    try:
-        user_id = user_data["user_data"]["id"]
-        return await service.get_project(project_id, user_id)
-    except (NotFoundError, PermissionDeniedError) as e:
-        raise HTTPException(
-            status_code=404 if isinstance(e, NotFoundError) else 403, detail=str(e)
-        )
+    user_id = user_data["user_data"]["id"]
+    return await service.get_project(project_id, user_id)
 
 
 @router.get("/my_projects", response_model=List[ProjectDocument])
@@ -60,11 +59,9 @@ async def get_my_projects(
     """
     Отримує список проектів, де користувач є власником або учасником.
     """
-    try:
-        user_id = user_data["user_data"]["id"]
-        return await service.get_user_projects(user_id)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+
+    user_id = user_data["user_data"]["id"]
+    return await service.get_user_projects(user_id)
 
 
 @router.put("/edit_project", response_model=ProjectDocument)
@@ -74,11 +71,8 @@ async def edit_project(
     user_data: dict = Depends(get_user_data),
     service: ProjectService = Depends(get_project_service),
 ):
-    try:
-        user_id = user_data["user_data"]["id"]
-        return await service.update_project(project_id, project, user_id)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    user_id = user_data["user_data"]["id"]
+    return await service.update_project(project_id, project, user_id)
 
 
 @router.delete("/delete_project/{project_id}")
@@ -87,11 +81,8 @@ async def delete_project(
     user_data: dict = Depends(get_user_data),
     service: ProjectService = Depends(get_project_service),
 ):
-    try:
-        user_id = user_data["user_data"]["id"]
-        return await service.delete_project(project_id, user_id)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    user_id = user_data["user_data"]["id"]
+    return await service.delete_project(project_id, user_id)
 
 
 @router.get("/get_cost_evaluation/{project_id}", response_model=ProjectPriceReport)
@@ -100,11 +91,8 @@ async def get_cost_evaluation(
     user_data: dict = Depends(get_user_data),
     service: ProjectService = Depends(get_project_service),
 ):
-    try:
-        user_id = user_data["user_data"]["id"]
-        return await service.get_project_price_report(project_id, user_id)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    user_id = user_data["user_data"]["id"]
+    return await service.get_project_price_report(project_id, user_id)
 
 
 @router.get("/get_ai_evaluation/{project_id}", response_model=AIResponse)
@@ -135,6 +123,8 @@ async def get_ai_evaluation(
 
         return ai_result
 
+    except (NotFoundError, PermissionDeniedError, BusinessLogicError):
+        raise
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -143,7 +133,7 @@ async def get_ai_evaluation(
 async def websocket_endpoint(
     websocket: WebSocket,
     project_id: str,
-    users_repo: UsersRepository = Depends(get_users_repo),
+    access_repo: AccessRepository = Depends(get_access_repo),
 ):
     token = websocket.query_params.get("token")
 
@@ -158,8 +148,8 @@ async def websocket_endpoint(
         await websocket.close(code=1008, reason="Invalid Token")
         return
 
-    is_accessible = await users_repo.check_access(project_id, user_id)
-    if not is_accessible:
+    role = await access_repo.get_role(project_id, user_id)
+    if role is None:
         await websocket.close(code=1008, reason="Access Denied")
         return
 

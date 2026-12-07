@@ -2,11 +2,16 @@ from typing import Annotated, List, Literal, Optional, Union
 
 from pydantic import BaseModel, Field
 
+Role = Literal["owner", "editor", "viewer"]
+
 
 class Collaborator(BaseModel):
     usr_id: int
-    role: str
-    salary: float
+    role: str  # job title, e.g. "developer" (NOT a permission)
+    salary: float | None = None  # None = hidden from this viewer (or not set)
+    # What the member may do in the project. The owner is `admin_id`, not an entry here.
+    # Documents from before permissions existed have no value: they were editors.
+    permission: Literal["editor", "viewer"] = "editor"
 
 
 class Deadline(BaseModel):
@@ -100,6 +105,8 @@ class ProjectDocument(BaseModel):
     cost: float = 0.0
 
     page_ids: List[str] = []
+
+    my_role: Role | None = None  # computed per request, never stored
 
     class Config:
         populate_by_name = True

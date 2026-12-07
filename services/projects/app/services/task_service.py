@@ -1,58 +1,69 @@
 from typing import List, Tuple
 
-from app.db.models import TaskDocument
-from app.repositories import TaskRepository, UsersRepository
+from app.db.models import Role, TaskDocument
+from app.repositories import AccessRepository, TaskRepository
 from app.schemas.projects import CollaboratorCostInfo, TaskUpdate
+from app.services.rates import resolve_task_collaborators, without_rates
 
-from .exceptions import BusinessLogicError, NotFoundError, PermissionDeniedError
+from .exceptions import BusinessLogicError, NotFoundError
+from .permissions import ensure_role
 
 
 class TaskService:
-    def __init__(self, task_repo: TaskRepository, users_repo: UsersRepository):
+    def __init__(self, task_repo: TaskRepository, access_repo: AccessRepository):
         self.task_repo = task_repo
-        self.users_repo = users_repo
+        self.access_repo = access_repo
 
-    async def _ensure_access(self, user_id: int, project_id: str):
-        """Внутрішній метод перевірки доступу."""
-        has_access = await self.users_repo.check_access(project_id, user_id)
-        if not has_access:
-            raise PermissionDeniedError(
-                f"User {user_id} does not have access to project {project_id}"
-            )
+    async def _ensure_access(
+        self, user_id: int, project_id: str, minimum: Role = "viewer"
+    ) -> Role:
+        return await ensure_role(self.access_repo, user_id, project_id, minimum)
 
-    async def get_task(self, task_id: str, user_id: int) -> TaskDocument:
+    async def get_task(
+        self, task_id: str, user_id: int, minimum: Role = "viewer"
+    ) -> TaskDocument:
         """(R) Отримує один таск"""
         task = await self.task_repo.get_by_id(task_id)
         if not task:
             raise NotFoundError(f"Task {task_id} not found")
 
-        await self._ensure_access(user_id, task.project_id)
-        return task
+        await self._ensure_access(user_id, task.project_id, minimum)
+        return without_rates(task)
+
+    async def get_task_for_view(self, task_id: str, user_id: int) -> TaskDocument:
+        """(R) The task as the API shows it: no rates; the cost for the owner only."""
+        task = await self.task_repo.get_by_id(task_id)
+        if not task:
+            raise NotFoundError(f"Task {task_id} not found")
+        role = await self._ensure_access(user_id, task.project_id)
+
+        # Recalculate from the STORED task (rates included) before anything is hidden.
+        price, _ = await self.calculate_task_price_details(task)
+
+        view = without_rates(task)
+        view.cost = price if role == "owner" else 0.0
+        return view
 
     async def update_task(
         self, task_id: str, update_data: TaskUpdate, user_id: int
-    ) -> TaskDocument:
+    ) -> TaskDocument | None:
         """(U) Оновити таск із перевіркою доступу."""
-        # 1. Спочатку дістаємо таск, щоб дізнатись project_id
-        _ = await self.get_task(task_id, user_id)
+        task = await self.get_task(task_id, user_id, "editor")
 
-        # 2. Перевіряємо, чи є дані для оновлення
         update_dict = update_data.model_dump(exclude_unset=True)
         if not update_dict:
             raise BusinessLogicError("No fields to update provided")
 
-        # 3. Оновлюємо
-        success = await self.task_repo.update(
-            task_id, update_dict
-        )  # Переконайся, що додав update в репо!
+        if update_data.collaborators is not None:
+            resolved = await resolve_task_collaborators(
+                self.access_repo, task.project_id, update_data.collaborators
+            )
+            update_dict["collaborators"] = [c.model_dump() for c in resolved]
+        success = await self.task_repo.update(task_id, update_dict)
         if not success:
-            # Рідкісний кейс, якщо таск видалили між читанням і записом
             raise NotFoundError(f"Task {task_id} could not be updated")
 
-        # 4. Повертаємо оновлений документ
-        return await self.task_repo.get_by_id(task_id)
-
-    # (D) Delete для таска буде в BoardService (бо таск не може існувати без дошки)
+        return without_rates(await self.task_repo.get_by_id(task_id))
 
     async def calculate_task_price_details(
         self, task: TaskDocument
@@ -67,6 +78,10 @@ class TaskService:
         cost_breakdown_list = []
 
         for collab in task.collaborators:
+            if collab.salary is None:
+                # A public view (rates stripped) must never reach this calculation:
+                # it would store a wrong cost. Fail loudly instead.
+                raise ValueError("Cost calculation needs the stored task, with rates")
             pay = collab.salary * task.time_to_complete
             total_cost += pay
 

@@ -1,11 +1,11 @@
 import uuid
 
-from app.db.models import BoardDocument, TaskDocument
+from app.db.models import BoardDocument, Role, TaskDocument
 from app.repositories import (
+    AccessRepository,
     BoardRepository,
     PageRepository,
     TaskRepository,
-    UsersRepository,
 )
 from app.schemas.projects import (
     BoardCreate,
@@ -14,8 +14,15 @@ from app.schemas.projects import (
     TaskCreate,
     TaskPriceInfo,
 )
+from app.services.rates import (
+    cost_for,
+    resolve_task_collaborators,
+    without_cost,
+    without_rates,
+)
 
-from .exceptions import BusinessLogicError, NotFoundError, PermissionDeniedError
+from .exceptions import BusinessLogicError, NotFoundError
+from .permissions import ensure_role
 from .task_service import TaskService
 
 
@@ -25,18 +32,19 @@ class BoardService:
         task_repo: TaskRepository,
         board_repo: BoardRepository,
         page_repo: PageRepository,
-        users_repo: UsersRepository,
+        access_repo: AccessRepository,
         task_service: TaskService,
     ):
         self.task_repo = task_repo
         self.board_repo = board_repo
         self.page_repo = page_repo
-        self.users_repo = users_repo
+        self.access_repo = access_repo
         self.task_service = task_service
 
-    async def _ensure_access(self, user_id: int, project_id: str):
-        if not await self.users_repo.check_access(project_id, user_id):
-            raise PermissionDeniedError(f"Access denied to project {project_id}")
+    async def _ensure_access(
+        self, user_id: int, project_id: str, minimum: Role = "viewer"
+    ) -> Role:
+        return await ensure_role(self.access_repo, user_id, project_id, minimum)
 
     async def create_board(
         self, board_data: BoardCreate, page_id: str, user_id: int
@@ -46,7 +54,7 @@ class BoardService:
         if not page:
             raise NotFoundError(f"Page {page_id} not found")
 
-        await self._ensure_access(user_id, page.project_id)
+        await self._ensure_access(user_id, page.project_id, "editor")
 
         board_dict = board_data.model_dump()
         board_dict["_id"] = str(uuid.uuid4())
@@ -60,14 +68,16 @@ class BoardService:
 
         return new_board
 
-    async def get_board(self, board_id: str, user_id: int) -> BoardDocument:
+    async def get_board(
+        self, board_id: str, user_id: int, minimum: Role = "viewer"
+    ) -> BoardDocument:
         """(R) Отримати дошку."""
         board = await self.board_repo.get_by_id(board_id)
         if not board:
             raise NotFoundError(f"Board {board_id} not found")
 
-        await self._ensure_access(user_id, board.project_id)
-        return board
+        role = await self._ensure_access(user_id, board.project_id, minimum)
+        return cost_for(board, role)
 
     async def delete_board(self, board_id: str, user_id: int) -> dict:
         """(D) Cascade-deletes a board and its tasks.
@@ -75,7 +85,7 @@ class BoardService:
         Unlink first, delete second: a crash in between leaves invisible orphans
         (removed by the parent's cascade), never a dangling id in the page.
         """
-        board = await self.get_board(board_id, user_id)
+        board = await self.get_board(board_id, user_id, "editor")
 
         await self.page_repo.remove_board_id(board.page_id, board_id)
         deleted_tasks_count = await self.task_repo.delete_by_board_id(board_id)
@@ -96,9 +106,9 @@ class BoardService:
 
     async def update_board(
         self, board_id: str, update_data: BoardUpdate, user_id: int
-    ) -> BoardDocument:
+    ) -> BoardDocument | None:
         """(U) Оновлює дошку"""
-        _ = await self.get_board(board_id, user_id)
+        _ = await self.get_board(board_id, user_id, "editor")
 
         update_dict = update_data.model_dump(exclude_unset=True)
         if not update_dict:
@@ -109,13 +119,14 @@ class BoardService:
         if not success:
             raise NotFoundError(f"Board {board_id} not found or no changes made")
 
-        return await self.board_repo.get_by_id(board_id)
+        updated = await self.board_repo.get_by_id(board_id)
+        return without_cost(updated)
 
     async def create_task_in_board(
         self, task_data: TaskCreate, board_id: str, user_id: int
     ) -> TaskDocument:
         """(C) Створює таск в дошці"""
-        board = await self.get_board(board_id, user_id)
+        board = await self.get_board(board_id, user_id, "editor")
         if not board:
             raise NotFoundError(f"Board {board_id} not found")
 
@@ -123,15 +134,19 @@ class BoardService:
         task_dict["_id"] = str(uuid.uuid4())
         task_dict["board_id"] = board.id
         task_dict["project_id"] = board.project_id
-        task_dict["time_to_complete"] = None
+
+        resolved = await resolve_task_collaborators(
+            self.access_repo, board.project_id, task_data.collaborators
+        )
+        task_dict["collaborators"] = [c.model_dump() for c in resolved]
 
         new_task = await self.task_repo.create(task_dict)
         await self.board_repo.add_task_id(board.id, new_task.id)
-        return new_task
+        return without_rates(new_task)
 
     async def delete_task(self, task_id: str, user_id: int) -> dict:
         """(D) Deletes a task (unlink from the board first)."""
-        task = await self.task_service.get_task(task_id, user_id)
+        task = await self.task_service.get_task(task_id, user_id, "editor")
 
         await self.board_repo.remove_task_id(task.board_id, task.id)
         await self.task_repo.delete(task_id)
@@ -139,14 +154,14 @@ class BoardService:
         return {"deleted_task": task.id}
 
     async def move_task_between_boards(
-        self, task_id, giver_board_id, receiver_board_id: str, user_id: str
+        self, task_id, giver_board_id, receiver_board_id: str, user_id: int
     ) -> dict:
         """(U) Переміщує таск"""
-        task = await self.task_service.get_task(task_id, user_id)
+        task = await self.task_service.get_task(task_id, user_id, "editor")
         if not task or task.board_id != giver_board_id:
             raise NotFoundError(f"Task {task_id} not found on board {giver_board_id}")
 
-        receiver_board = await self.get_board(receiver_board_id, user_id)
+        receiver_board = await self.get_board(receiver_board_id, user_id, "editor")
         if receiver_board.project_id != task.project_id:
             raise BusinessLogicError("Cannot move task between different projects")
 
@@ -173,7 +188,7 @@ class BoardService:
         """
         Розраховує фінансовий звіт для ОДНІЄЇ дошки.
         """
-        board = await self.get_board(board_id, user_id)
+        board = await self.get_board(board_id, user_id, "owner")
         if not board:
             raise NotFoundError(f"Board {board_id} not found")
 

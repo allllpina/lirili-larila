@@ -1,11 +1,13 @@
 import uuid
 
-from app.db.models import PageDocument
-from app.repositories import PageRepository, ProjectRepository, UsersRepository
+from app.db.models import PageDocument, Role
+from app.repositories import AccessRepository, PageRepository, ProjectRepository
 from app.schemas.projects import PageCreate, PagePriceInfo, PageUpdate
+from app.services.rates import cost_for, without_cost
 
 from .board_service import BoardService  # Використовуємо BoardService для каскаду
-from .exceptions import BusinessLogicError, NotFoundError, PermissionDeniedError
+from .exceptions import BusinessLogicError, NotFoundError
+from .permissions import ensure_role
 
 
 class PageService:
@@ -13,23 +15,24 @@ class PageService:
         self,
         page_repo: PageRepository,
         project_repo: ProjectRepository,
-        users_repo: UsersRepository,
+        access_repo: AccessRepository,
         board_service: BoardService,
     ):
         self.page_repo = page_repo
         self.project_repo = project_repo
-        self.users_repo = users_repo
+        self.access_repo = access_repo
         self.board_service = board_service  # Сервіс викликає інший сервіс
 
-    async def _ensure_access(self, user_id: int, project_id: str):
-        if not await self.users_repo.check_access(project_id, user_id):
-            raise PermissionDeniedError(f"Access denied to project {project_id}")
+    async def _ensure_access(
+        self, user_id: int, project_id: str, minimum: Role = "viewer"
+    ) -> Role:
+        return await ensure_role(self.access_repo, user_id, project_id, minimum)
 
     async def create_page(
         self, page_data: PageCreate, project_id: str, user_id: int
     ) -> PageDocument:
         """(C) Створює нову сторінку і прив'язує до проекту"""
-        await self._ensure_access(user_id, project_id)
+        await self._ensure_access(user_id, project_id, "editor")
 
         project = await self.project_repo.get_by_id(project_id)
         if not project:
@@ -45,18 +48,20 @@ class PageService:
 
         return new_page
 
-    async def get_page(self, page_id: str, user_id: int) -> PageDocument:
+    async def get_page(
+        self, page_id: str, user_id: int, minimum: Role = "viewer"
+    ) -> PageDocument:
         """(R) Отримати сторінку."""
         page = await self.page_repo.get_by_id(page_id)
         if not page:
             raise NotFoundError(f"Page {page_id} not found")
 
-        await self._ensure_access(user_id, page.project_id)
-        return page
+        role = await self._ensure_access(user_id, page.project_id, minimum)
+        return cost_for(page, role)
 
     async def delete_page(self, page_id: str, user_id: int) -> dict:
         """(D) Cascade-deletes a page -> boards -> tasks."""
-        page = await self.get_page(page_id, user_id)
+        page = await self.get_page(page_id, user_id, "editor")
 
         # Unlink first: from now on the UI no longer sees the page.
         await self.project_repo.remove_page_id(page.project_id, page_id)
@@ -72,9 +77,9 @@ class PageService:
 
     async def update_page(
         self, page_id: str, update_data: PageUpdate, user_id: int
-    ) -> PageDocument:
+    ) -> PageDocument | None:
         """(U) Оновлює сторінку"""
-        _ = await self.get_page(page_id, user_id)
+        _ = await self.get_page(page_id, user_id, "editor")
 
         update_dict = update_data.model_dump(exclude_unset=True)
         if not update_dict:
@@ -84,13 +89,14 @@ class PageService:
         if not success:
             raise NotFoundError(f"Page {page_id} not found or no changes made")
 
-        return await self.page_repo.get_by_id(page_id)
+        updated = await self.page_repo.get_by_id(page_id)
+        return without_cost(updated)
 
     async def get_page_price_report(self, page_id: str, user_id: int) -> PagePriceInfo:
         """
         Розраховує фінансовий звіт для ОДНІЄЇ сторінки.
         """
-        page = await self.get_page(page_id, user_id)
+        page = await self.get_page(page_id, user_id, "owner")
         if not page:
             raise NotFoundError(f"Page {page_id} not found")
 

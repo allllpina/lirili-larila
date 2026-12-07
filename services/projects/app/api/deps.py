@@ -6,11 +6,11 @@ from pymongo.asynchronous.database import AsyncDatabase
 from app.core.security import decode_jwt_token
 from app.db.mongo import get_database
 from app.repositories import (
+    AccessRepository,
     BoardRepository,
     PageRepository,
     ProjectRepository,
     TaskRepository,
-    UsersRepository,
 )
 from app.services.board_service import BoardService
 from app.services.page_service import PageService
@@ -37,8 +37,8 @@ def get_project_repo(db: AsyncDatabase = Depends(get_database)) -> ProjectReposi
     return ProjectRepository(db)
 
 
-def get_users_repo(db: AsyncDatabase = Depends(get_database)) -> UsersRepository:
-    return UsersRepository(db)
+def get_access_repo(db: AsyncDatabase = Depends(get_database)) -> AccessRepository:
+    return AccessRepository(db)
 
 
 # --- ЗБИРАЄМО СЕРВІСИ (Ієрархічно) ---
@@ -46,16 +46,16 @@ def get_users_repo(db: AsyncDatabase = Depends(get_database)) -> UsersRepository
 
 def get_task_service(
     task_repo: TaskRepository = Depends(get_task_repo),
-    users_repo: UsersRepository = Depends(get_users_repo),
+    access_repo: AccessRepository = Depends(get_access_repo),
 ) -> TaskService:
-    return TaskService(task_repo=task_repo, users_repo=users_repo)
+    return TaskService(task_repo=task_repo, access_repo=access_repo)
 
 
 def get_board_service(
     task_repo: TaskRepository = Depends(get_task_repo),
     board_repo: BoardRepository = Depends(get_board_repo),
     page_repo: PageRepository = Depends(get_page_repo),
-    users_repo: UsersRepository = Depends(get_users_repo),
+    access_repo: AccessRepository = Depends(get_access_repo),
     task_service: TaskService = Depends(get_task_service),
 ) -> BoardService:
     return BoardService(
@@ -63,21 +63,21 @@ def get_board_service(
         board_repo=board_repo,
         page_repo=page_repo,
         task_service=task_service,
-        users_repo=users_repo,
+        access_repo=access_repo,
     )
 
 
 def get_page_service(
     page_repo: PageRepository = Depends(get_page_repo),
     project_repo: ProjectRepository = Depends(get_project_repo),
-    users_repo: UsersRepository = Depends(get_users_repo),
+    access_repo: AccessRepository = Depends(get_access_repo),
     board_service: BoardService = Depends(get_board_service),
 ) -> PageService:
     return PageService(
         page_repo=page_repo,
         project_repo=project_repo,
         board_service=board_service,
-        users_repo=users_repo,
+        access_repo=access_repo,
     )
 
 
@@ -86,7 +86,7 @@ def get_project_service(
     page_repo: PageRepository = Depends(get_page_repo),
     board_repo: BoardRepository = Depends(get_board_repo),
     task_repo: TaskRepository = Depends(get_task_repo),
-    users_repo: UsersRepository = Depends(get_users_repo),
+    access_repo: AccessRepository = Depends(get_access_repo),
     page_service: PageService = Depends(get_page_service),
 ) -> ProjectService:
     return ProjectService(
@@ -95,7 +95,7 @@ def get_project_service(
         board_repo=board_repo,
         task_repo=task_repo,
         page_service=page_service,
-        users_repo=users_repo,
+        access_repo=access_repo,
     )
 
 

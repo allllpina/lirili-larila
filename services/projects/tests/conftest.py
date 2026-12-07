@@ -36,7 +36,7 @@ from pymongo import MongoClient  # noqa: E402
 from pymongo.errors import PyMongoError  # noqa: E402
 
 from app.main import app  # noqa: E402
-from tests.helpers import ALICE, BOB, auth_headers, make_token  # noqa: E402
+from tests.helpers import ALICE, BOB, CAROL, auth_headers, make_token  # noqa: E402
 
 
 @pytest.fixture(scope="session")
@@ -54,22 +54,25 @@ def mongo_client():
     client.close()
 
 
-@pytest.fixture
-def mongo_db(mongo_client):
-    """A clean test database for every test (dropped before and after)."""
+@pytest.fixture(scope="session")
+def client(mongo_client):
+    """Session-scoped TestClient. Starts the app lifespan (Mongo connection +
+    WSHub) once for the entire test suite to avoid event loop and socket
+    teardown races across repeated Motor client restarts."""
     assert TEST_DB_NAME.endswith("_test")  # never drop a real database
     mongo_client.drop_database(TEST_DB_NAME)
-    yield mongo_client[TEST_DB_NAME]
+    with TestClient(app, raise_server_exceptions=False) as test_client:
+        yield test_client
     mongo_client.drop_database(TEST_DB_NAME)
 
 
-@pytest.fixture
-def client(mongo_db):
-    """Sync TestClient. Entering the context manager runs the app lifespan
-    (Mongo connection + WSHub) inside the client's own event loop, which is
-    also what makes WebSocket tests possible."""
-    with TestClient(app, raise_server_exceptions=False) as test_client:
-        yield test_client
+@pytest.fixture(autouse=True)
+def mongo_db(mongo_client, client):
+    """Clean all collections before every test while preserving indexes."""
+    db = mongo_client[TEST_DB_NAME]
+    for collection_name in db.list_collection_names():
+        db[collection_name].delete_many({})
+    return db
 
 
 @pytest.fixture
@@ -90,3 +93,13 @@ def alice_token():
 @pytest.fixture
 def bob_token():
     return make_token(BOB, "bob")
+
+
+@pytest.fixture
+def carol():
+    return auth_headers(CAROL)
+
+
+@pytest.fixture
+def carol_token():
+    return make_token(CAROL, "carol")

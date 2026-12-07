@@ -172,17 +172,18 @@ def test_delete_project_cascades_to_everything_below(client, alice, mongo_db):
 
 
 def test_cost_report_sums_completed_tasks(client, alice):
-    project, _, _, task = build_tree(client, alice)
+    project = create_project(
+        client, alice, collaborators=[collaborator(ALICE, salary=10.0)]
+    )
+    page = create_page(client, alice, project["_id"])
+    board = create_board(client, alice, page["_id"])
+    task = create_task(client, alice, board["_id"], collaborators=[collaborator(ALICE)])
 
     resp = client.put(
         "/tasks/edit_task",
         headers=alice,
         params={"task_id": task["_id"]},
-        json={
-            "status": "complete",
-            "time_to_complete": 2.0,
-            "collaborators": [collaborator(ALICE, salary=10.0)],
-        },
+        json={"status": "complete", "time_to_complete": 2.0},
     )
     assert resp.status_code == 200, resp.text
 

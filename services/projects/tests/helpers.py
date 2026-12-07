@@ -9,6 +9,7 @@ ALGORITHM = "HS256"
 
 ALICE = 1
 BOB = 2
+CAROL = 3
 
 
 def make_token(
@@ -27,8 +28,13 @@ def auth_headers(user_id: int) -> dict:
     return {"Authorization": f"Bearer {make_token(user_id)}"}
 
 
-def collaborator(user_id: int, salary: float = 10.0, role: str = "developer") -> dict:
-    return {"usr_id": user_id, "role": role, "salary": salary}
+def collaborator(
+    user_id: int,
+    salary: float = 10.0,
+    role: str = "developer",
+    permission: str = "editor",
+) -> dict:
+    return {"usr_id": user_id, "role": role, "salary": salary, "permission": permission}
 
 
 # NOTE: HTTP responses use the "_id" alias (FastAPI serializes by alias),
