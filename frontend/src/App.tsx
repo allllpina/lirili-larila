@@ -6,7 +6,7 @@ import RegisterPage from "./pages/RegisterPage";
 import ProjectFinance from "./pages/ProjectFinance";
 import Dashboard from "./pages/Dashboard";
 import Layout from "./components/Layout";
-// 👇 НЕ ЗАБУДЬ ЦІ ІМПОРТИ
+import RequireRole from "./components/project/RequireRole";
 import ProjectView from "./pages/ProjectView";
 import PageView from "./pages/PageView";
 import ProjectAI from "./pages/ProjectAI";
@@ -45,8 +45,22 @@ function App() {
               {/* 3. Сторінка: Відображається всередині ProjectView */}
               {/* Повний шлях буде: /project/123/page/456 */}
               <Route path="page/:pageId" element={<PageView />} />
-              <Route path="finance" element={<ProjectFinance />} />
-              <Route path="ai-analytics" element={<ProjectAI />} />
+              <Route
+                path="finance"
+                element={
+                  <RequireRole minimum="owner">
+                    <ProjectFinance />
+                  </RequireRole>
+                }
+              />
+              <Route
+                path="ai-analytics"
+                element={
+                  <RequireRole minimum="editor">
+                    <ProjectAI />
+                  </RequireRole>
+                }
+              />
             </Route>
           </Route>
         </Routes>
