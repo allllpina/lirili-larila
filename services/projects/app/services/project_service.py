@@ -48,9 +48,10 @@ class ProjectService:
         return await ensure_role(self.access_repo, user_id, project_id, minimum)
 
     def _present(self, project: ProjectDocument, user_id: int) -> ProjectDocument:
-        """Non-owners see only their own rate."""
+        """Non-owners see only their own rate and no costs."""
         if project.my_role != "owner":
             project.collaborators = hide_rates(project.collaborators, keep_for=user_id)
+            project.cost = 0.0
         return project
 
     async def create_project(

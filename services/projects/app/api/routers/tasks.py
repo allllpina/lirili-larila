@@ -99,18 +99,10 @@ async def move_task(
 async def get_task(
     task_id: str,
     user_data: dict = Depends(get_user_data),
-    service: TaskService = Depends(get_task_service),  # <-- TaskService!
+    service: TaskService = Depends(get_task_service),
 ):
     user_id = user_data["user_data"]["id"]
-    task = await service.get_task(task_id, user_id)
-
-    # Recalculate from the stored task: `task` is the public view without rates.
-    price = await service.refresh_cost(task_id)
-
-    response = task.model_dump()
-    response["cost"] = price  # `task` was read before the refresh
-    response["price"] = price
-    return response
+    return await service.get_task_for_view(task_id, user_id)
 
 
 @router.put("/edit_task", response_model=TaskDocument)

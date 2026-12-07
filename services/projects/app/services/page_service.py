@@ -3,6 +3,7 @@ import uuid
 from app.db.models import PageDocument, Role
 from app.repositories import AccessRepository, PageRepository, ProjectRepository
 from app.schemas.projects import PageCreate, PagePriceInfo, PageUpdate
+from app.services.rates import cost_for, without_cost
 
 from .board_service import BoardService  # Використовуємо BoardService для каскаду
 from .exceptions import BusinessLogicError, NotFoundError
@@ -55,8 +56,8 @@ class PageService:
         if not page:
             raise NotFoundError(f"Page {page_id} not found")
 
-        await self._ensure_access(user_id, page.project_id, minimum)
-        return page
+        role = await self._ensure_access(user_id, page.project_id, minimum)
+        return cost_for(page, role)
 
     async def delete_page(self, page_id: str, user_id: int) -> dict:
         """(D) Cascade-deletes a page -> boards -> tasks."""
@@ -88,7 +89,8 @@ class PageService:
         if not success:
             raise NotFoundError(f"Page {page_id} not found or no changes made")
 
-        return await self.page_repo.get_by_id(page_id)
+        updated = await self.page_repo.get_by_id(page_id)
+        return without_cost(updated)
 
     async def get_page_price_report(self, page_id: str, user_id: int) -> PagePriceInfo:
         """

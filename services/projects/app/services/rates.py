@@ -1,6 +1,6 @@
 """Hourly rates belong to the owner: hide them from others, resolve them on the server."""
 
-from app.db.models import Collaborator, TaskDocument
+from app.db.models import Collaborator, Role, TaskDocument
 from app.repositories import AccessRepository
 from app.services.exceptions import BusinessLogicError
 
@@ -15,13 +15,21 @@ def hide_rates(
     ]
 
 
-def without_rates(task: TaskDocument) -> TaskDocument:
-    """A task as clients may see it: no rates for anyone.
+def without_cost(doc):
+    """Costs are derived from rates (cost / hours = rate), so they are as private as the rates."""
+    doc.cost = 0.0
+    return doc
 
-    The owner gets the totals from the cost reports instead.
-    """
+
+def cost_for(doc, role: Role | None):
+    """Reads: the cost is visible to the owner only."""
+    return doc if role == "owner" else without_cost(doc)
+
+
+def without_rates(task: TaskDocument) -> TaskDocument:
+    """A task as clients and WebSocket events see it: no rates, no cost."""
     task.collaborators = hide_rates(task.collaborators)
-    return task
+    return without_cost(task)
 
 
 async def resolve_task_collaborators(

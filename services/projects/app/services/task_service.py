@@ -30,6 +30,20 @@ class TaskService:
         await self._ensure_access(user_id, task.project_id, minimum)
         return without_rates(task)
 
+    async def get_task_for_view(self, task_id: str, user_id: int) -> TaskDocument:
+        """(R) The task as the API shows it: no rates; the cost for the owner only."""
+        task = await self.task_repo.get_by_id(task_id)
+        if not task:
+            raise NotFoundError(f"Task {task_id} not found")
+        role = await self._ensure_access(user_id, task.project_id)
+
+        # Recalculate from the STORED task (rates included) before anything is hidden.
+        price, _ = await self.calculate_task_price_details(task)
+
+        view = without_rates(task)
+        view.cost = price if role == "owner" else 0.0
+        return view
+
     async def update_task(
         self, task_id: str, update_data: TaskUpdate, user_id: int
     ) -> TaskDocument | None:
@@ -50,19 +64,6 @@ class TaskService:
             raise NotFoundError(f"Task {task_id} could not be updated")
 
         return without_rates(await self.task_repo.get_by_id(task_id))
-
-    async def refresh_cost(self, task_id: str) -> float:
-        """Recalculate and store the task cost.
-
-        Works on the STORED task (rates included), never on the public view
-        returned by get_task(): that one has its rates stripped and would
-        store a wrong cost.
-        """
-        task = await self.task_repo.get_by_id(task_id)
-        if task is None:
-            raise NotFoundError(f"Task {task_id} not found")
-        price, _ = await self.calculate_task_price_details(task)
-        return price
 
     async def calculate_task_price_details(
         self, task: TaskDocument

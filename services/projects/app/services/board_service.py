@@ -14,7 +14,12 @@ from app.schemas.projects import (
     TaskCreate,
     TaskPriceInfo,
 )
-from app.services.rates import resolve_task_collaborators, without_rates
+from app.services.rates import (
+    cost_for,
+    resolve_task_collaborators,
+    without_cost,
+    without_rates,
+)
 
 from .exceptions import BusinessLogicError, NotFoundError
 from .permissions import ensure_role
@@ -71,8 +76,8 @@ class BoardService:
         if not board:
             raise NotFoundError(f"Board {board_id} not found")
 
-        await self._ensure_access(user_id, board.project_id, minimum)
-        return board
+        role = await self._ensure_access(user_id, board.project_id, minimum)
+        return cost_for(board, role)
 
     async def delete_board(self, board_id: str, user_id: int) -> dict:
         """(D) Cascade-deletes a board and its tasks.
@@ -114,7 +119,8 @@ class BoardService:
         if not success:
             raise NotFoundError(f"Board {board_id} not found or no changes made")
 
-        return await self.board_repo.get_by_id(board_id)
+        updated = await self.board_repo.get_by_id(board_id)
+        return without_cost(updated)
 
     async def create_task_in_board(
         self, task_data: TaskCreate, board_id: str, user_id: int
