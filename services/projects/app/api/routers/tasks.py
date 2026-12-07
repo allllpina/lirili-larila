@@ -104,11 +104,12 @@ async def get_task(
     user_id = user_data["user_data"]["id"]
     task = await service.get_task(task_id, user_id)
 
-    (price, details) = await service.calculate_task_price_details(task)
+    # Recalculate from the stored task: `task` is the public view without rates.
+    price = await service.refresh_cost(task_id)
 
     response = task.model_dump()
+    response["cost"] = price  # `task` was read before the refresh
     response["price"] = price
-    # Можна додати details в response, якщо модель TaskResponse це підтримує
     return response
 
 

@@ -124,3 +124,28 @@ def test_websocket_events_do_not_leak_rates(client, alice, bob_token, staffed):
 
     assert message["category"] == "tasks"
     assert message["content"]["collaborators"][0]["salary"] is None
+
+
+def test_reading_a_task_never_damages_its_stored_cost(
+    client, alice, bob, staffed, mongo_db
+):
+    task = create_task(
+        client, alice, staffed["board"], collaborators=[collaborator(BOB)]
+    )
+    client.put(
+        "/tasks/edit_task",
+        headers=alice,
+        params={"task_id": task["_id"]},
+        json={"status": "complete", "time_to_complete": 2.0},
+    )
+
+    first = client.get(f"/tasks/get_task/{task['_id']}", headers=alice)
+    assert first.json()["cost"] == 50.0  # 25.0 * 2h
+
+    # Readers of any role must leave the stored cost intact.
+    for headers in (bob, alice):
+        assert (
+            client.get(f"/tasks/get_task/{task['_id']}", headers=headers).status_code
+            == 200
+        )
+        assert mongo_db["tasks"].find_one({"_id": task["_id"]})["cost"] == 50.0

@@ -51,6 +51,19 @@ class TaskService:
 
         return without_rates(await self.task_repo.get_by_id(task_id))
 
+    async def refresh_cost(self, task_id: str) -> float:
+        """Recalculate and store the task cost.
+
+        Works on the STORED task (rates included), never on the public view
+        returned by get_task(): that one has its rates stripped and would
+        store a wrong cost.
+        """
+        task = await self.task_repo.get_by_id(task_id)
+        if task is None:
+            raise NotFoundError(f"Task {task_id} not found")
+        price, _ = await self.calculate_task_price_details(task)
+        return price
+
     async def calculate_task_price_details(
         self, task: TaskDocument
     ) -> Tuple[float, List[CollaboratorCostInfo]]:
@@ -64,6 +77,10 @@ class TaskService:
         cost_breakdown_list = []
 
         for collab in task.collaborators:
+            if collab.salary is None:
+                # A public view (rates stripped) must never reach this calculation:
+                # it would store a wrong cost. Fail loudly instead.
+                raise ValueError("Cost calculation needs the stored task, with rates")
             pay = collab.salary * task.time_to_complete
             total_cost += pay
 
