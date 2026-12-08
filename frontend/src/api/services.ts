@@ -46,11 +46,11 @@ export const authService = {
 
 export const projectService = {
   getAll: async () => {
-    return api.get<Project[]>("/lirililarila/projects/my_projects");
+    return api.get<Project[]>("/api/v1/projects/my_projects");
   },
 
   getOne: async (id: string) => {
-    return api.get<Project>(`/lirililarila/projects/get_project/${id}`);
+    return api.get<Project>(`/api/v1/projects/get_project/${id}`);
   },
 
   create: async (data: {
@@ -59,7 +59,7 @@ export const projectService = {
     admin_id: number;
     collaborators: Collaborator[];
   }) => {
-    return api.post<Project>("/lirililarila/projects/create_project", data);
+    return api.post<Project>("/api/v1/projects/create_project", data);
   },
 
   update: async (
@@ -70,7 +70,7 @@ export const projectService = {
       collaborators?: Collaborator[];
     },
   ) => {
-    return api.put<Project>("/lirililarila/projects/edit_project", data, {
+    return api.put<Project>("/api/v1/projects/edit_project", data, {
       params: { project_id: projectId },
     });
   },
@@ -81,44 +81,44 @@ export const projectService = {
       deleted_pages: number;
       deleted_boards: number;
       deleted_tasks: number;
-    }>(`/lirililarila/projects/delete_project/${projectId}`);
+    }>(`/api/v1/projects/delete_project/${projectId}`);
   },
 
   getCostEvaluation: async (projectId: string) => {
     return api.get<ProjectCostEvaluation>(
-      `/lirililarila/projects/get_cost_evaluation/${projectId}`,
+      `/api/v1/projects/get_cost_evaluation/${projectId}`,
     );
   },
 
   getAiEvaluation: async (projectId: string) => {
     return api.get<AiEvaluationResponse>(
-      `/lirililarila/projects/get_ai_evaluation/${projectId}`,
+      `/api/v1/projects/get_ai_evaluation/${projectId}`,
     );
   },
 };
 
 // --- PAGE SERVICE ---
 export const pageService = {
-  // [POST] /lirililarila/pages/create_page?project_id=... [cite: 365-378]
+  // [POST] /api/v1/pages/create_page?project_id=... [cite: 365-378]
   create: async (
     projectId: string,
     data: { name: string; description: string },
   ) => {
-    return api.post<Page>("/lirililarila/pages/create_page", data, {
+    return api.post<Page>("/api/v1/pages/create_page", data, {
       params: { project_id: projectId },
     });
   },
 
-  // [GET] /lirililarila/pages/get_page/{page_id} [cite: 391-396]
+  // [GET] /api/v1/pages/get_page/{page_id} [cite: 391-396]
   getOne: async (id: string) => {
-    return api.get<Page>(`/lirililarila/pages/get_page/${id}`);
+    return api.get<Page>(`/api/v1/pages/get_page/${id}`);
   },
 
   update: async (
     pageId: string,
     data: { name?: string; description?: string },
   ) => {
-    return api.put<Page>("/lirililarila/pages/edit_page", data, {
+    return api.put<Page>("/api/v1/pages/edit_page", data, {
       params: { page_id: pageId },
     });
   },
@@ -128,45 +128,45 @@ export const pageService = {
       deleted_page: string;
       deleted_boards: number;
       deleted_tasks: number;
-    }>(`/lirililarila/pages/delete_page/${pageId}`);
+    }>(`/api/v1/pages/delete_page/${pageId}`);
   },
 };
 
 // --- BOARD SERVICE ---
 export const boardService = {
-  // [POST] /lirililarila/boards/create_board?page_id=... [cite: 266-279]
+  // [POST] /api/v1/boards/create_board?page_id=... [cite: 266-279]
   create: async (
     pageId: string,
     data: { name: string; description: string },
   ) => {
-    return api.post<Board>("/lirililarila/boards/create_board", data, {
+    return api.post<Board>("/api/v1/boards/create_board", data, {
       params: { page_id: pageId },
     });
   },
 
-  // [GET] /lirililarila/boards/get_board/{board_id} [cite: 293-298]
+  // [GET] /api/v1/boards/get_board/{board_id} [cite: 293-298]
   getOne: async (id: string) => {
-    return api.get<Board>(`/lirililarila/boards/get_board/${id}`);
+    return api.get<Board>(`/api/v1/boards/get_board/${id}`);
   },
 
   update: async (
     boardId: string,
     data: { name?: string; description?: string },
   ) => {
-    return api.put<Board>("/lirililarila/boards/edit_board", data, {
+    return api.put<Board>("/api/v1/boards/edit_board", data, {
       params: { board_id: boardId },
     });
   },
   delete: async (boardId: string) => {
     return api.delete<{ deled_board: string; deleted_tasks: number }>(
-      `/lirililarila/boards/delete_board/${boardId}`,
+      `/api/v1/boards/delete_board/${boardId}`,
     );
   },
 };
 
 // --- TASK SERVICE ---
 export const taskService = {
-  // [POST] /lirililarila/tasks/create_task?board_id=... [cite: 122-140]
+  // [POST] /api/v1/tasks/create_task?board_id=... [cite: 122-140]
   create: async (
     boardId: string,
     data: {
@@ -179,25 +179,25 @@ export const taskService = {
       custom_fields: CustomField[];
     },
   ) => {
-    return api.post<Task>("/lirililarila/tasks/create_task", data, {
+    return api.post<Task>("/api/v1/tasks/create_task", data, {
       params: { board_id: boardId },
     });
   },
 
-  // [GET] /lirililarila/tasks/get_task/{task_id} [cite: 159-164]
+  // [GET] /api/v1/tasks/get_task/{task_id} [cite: 159-164]
   getOne: async (id: string) => {
-    return api.get<Task>(`/lirililarila/tasks/get_task/${id}`);
+    return api.get<Task>(`/api/v1/tasks/get_task/${id}`);
   },
 
   update: async (taskId: string, data: any) => {
-    return api.put<Task>("/lirililarila/tasks/edit_task", data, {
+    return api.put<Task>("/api/v1/tasks/edit_task", data, {
       params: { task_id: taskId },
     });
   },
 
   delete: async (taskId: string) => {
     return api.delete<{ deleted_task: string }>(
-      `/lirililarila/tasks/delete_task/${taskId}`,
+      `/api/v1/tasks/delete_task/${taskId}`,
     );
   },
 
@@ -206,6 +206,6 @@ export const taskService = {
     boardGiverId: string;
     boardReceiverId: string;
   }) => {
-    return api.put<{ status: string }>("/lirililarila/tasks/move_task", data);
+    return api.put<{ status: string }>("/api/v1/tasks/move_task", data);
   },
 };

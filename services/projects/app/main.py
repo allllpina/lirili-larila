@@ -28,7 +28,7 @@ app = FastAPI(
     title="Tasks Service (Clean Architecture)",
     version="2.0.0",
     lifespan=lifespan,
-    root_path="/lirililarila",
+    root_path="/api/v1",
 )
 
 register_exception_handlers(app)

@@ -49,7 +49,7 @@ export class SocketService {
   }
   public open(token: string) {
     // TODO(roadmap 0.9): do not pass the token in the query string.
-    const url = `${WS_BASE_URL}/lirililarila/projects/ws/${this.projectId}?token=${token}`;
+    const url = `${WS_BASE_URL}/api/v1/projects/ws/${this.projectId}?token=${token}`;
 
     this.socket = new WebSocket(url);
 
