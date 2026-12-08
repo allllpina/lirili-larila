@@ -24,10 +24,9 @@ def costed(client, alice, bob, carol, mongo_db):
     page = create_page(client, alice, project["_id"])
     board = create_board(client, alice, page["_id"])
     task = create_task(client, alice, board["_id"], collaborators=[collaborator(BOB)])
-    client.put(
-        "/tasks/edit_task",
+    client.patch(
+        f"/tasks/{task['_id']}",
         headers=alice,
-        params={"task_id": task["_id"]},
         json={"status": "complete", "time_to_complete": 2.0},
     )
     for collection, doc_id in (
@@ -47,19 +46,13 @@ def costed(client, alice, bob, carol, mongo_db):
 
 def costs_seen_by(client, headers, ids) -> dict:
     return {
-        "project": client.get(
-            f"/projects/get_project/{ids['project']}", headers=headers
-        ).json()["cost"],
-        "mine": client.get("/projects/my_projects", headers=headers).json()[0]["cost"],
-        "page": client.get(f"/pages/get_page/{ids['page']}", headers=headers).json()[
+        "project": client.get(f"/projects/{ids['project']}", headers=headers).json()[
             "cost"
         ],
-        "board": client.get(
-            f"/boards/get_board/{ids['board']}", headers=headers
-        ).json()["cost"],
-        "task": client.get(f"/tasks/get_task/{ids['task']}", headers=headers).json()[
-            "cost"
-        ],
+        "mine": client.get("/projects", headers=headers).json()[0]["cost"],
+        "page": client.get(f"/pages/{ids['page']}", headers=headers).json()["cost"],
+        "board": client.get(f"/boards/{ids['board']}", headers=headers).json()["cost"],
+        "task": client.get(f"/tasks/{ids['task']}", headers=headers).json()["cost"],
     }
 
 
@@ -90,10 +83,9 @@ def test_reading_as_another_role_does_not_damage_stored_costs(client, costed, mo
 
 
 def test_write_responses_carry_no_cost(client, costed):
-    resp = client.put(
-        "/pages/edit_page",
+    resp = client.patch(
+        f"/pages/{costed['page']}",
         headers=costed["headers"]["editor"],
-        params={"page_id": costed["page"]},
         json={"name": "Renamed"},
     )
 
@@ -102,12 +94,11 @@ def test_write_responses_carry_no_cost(client, costed):
 
 
 def test_websocket_events_carry_no_cost(client, costed, bob_token):
-    url = f"/projects/ws/{costed['project']}?token={bob_token}"
+    url = f"/ws/projects/{costed['project']}?token={bob_token}"
     with client.websocket_connect(url) as ws:
-        client.put(
-            "/tasks/edit_task",
+        client.patch(
+            f"/tasks/{costed['task']}",
             headers=costed["headers"]["owner"],
-            params={"task_id": costed["task"]},
             json={"priority": "high"},
         )
         message = ws.receive_json()

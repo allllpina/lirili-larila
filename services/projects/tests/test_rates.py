@@ -27,7 +27,7 @@ def staffed(client, alice, bob, carol):
 
 
 def rates_seen_by(client, headers, project_id) -> dict:
-    resp = client.get(f"/projects/get_project/{project_id}", headers=headers)
+    resp = client.get(f"/projects/{project_id}", headers=headers)
     return {c["usr_id"]: c["salary"] for c in resp.json()["collaborators"]}
 
 
@@ -44,7 +44,7 @@ def test_viewer_sees_only_their_own_rate(client, carol, staffed):
 
 
 def test_my_projects_hides_rates_too(client, bob, staffed):
-    mine = client.get("/projects/my_projects", headers=bob).json()
+    mine = client.get("/projects", headers=bob).json()
     assert {c["usr_id"]: c["salary"] for c in mine[0]["collaborators"]} == {
         BOB: 25.0,
         CAROL: None,
@@ -57,7 +57,7 @@ def test_task_responses_never_carry_rates(client, alice, staffed):
     )
     assert task["collaborators"][0]["salary"] is None
 
-    fetched = client.get(f"/tasks/get_task/{task['_id']}", headers=alice).json()
+    fetched = client.get(f"/tasks/{task['_id']}", headers=alice).json()
     assert fetched["collaborators"][0]["salary"] is None
 
 
@@ -76,15 +76,14 @@ def test_cost_uses_the_project_rate(client, alice, staffed):
     task = create_task(
         client, alice, staffed["board"], collaborators=[collaborator(BOB, salary=999.0)]
     )
-    client.put(
-        "/tasks/edit_task",
+    client.patch(
+        f"/tasks/{task['_id']}",
         headers=alice,
-        params={"task_id": task["_id"]},
         json={"status": "complete", "time_to_complete": 2.0},
     )
 
     report = client.get(
-        f"/projects/get_cost_evaluation/{staffed['project']}", headers=alice
+        f"/projects/{staffed['project']}/cost-report", headers=alice
     ).json()
 
     assert report["overall"] == 50.0  # 25.0 * 2h, not 999.0 * 2h
@@ -95,10 +94,9 @@ def test_an_editor_cannot_set_rates_through_a_task(
 ):
     task = create_task(client, alice, staffed["board"])
 
-    client.put(
-        "/tasks/edit_task",
+    client.patch(
+        f"/tasks/{task['_id']}",
         headers=bob,
-        params={"task_id": task["_id"]},
         json={"collaborators": [collaborator(CAROL, salary=0.01)]},
     )
 
@@ -108,16 +106,15 @@ def test_an_editor_cannot_set_rates_through_a_task(
 
 def test_assigning_a_non_member_is_rejected(client, alice, staffed):
     resp = client.post(
-        "/tasks/create_task",
+        f"/boards/{staffed['board']}/tasks",
         headers=alice,
-        params={"board_id": staffed["board"]},
         json={"name": "T", "collaborators": [collaborator(99)]},
     )
     assert resp.status_code == 400
 
 
 def test_websocket_events_do_not_leak_rates(client, alice, bob_token, staffed):
-    url = f"/projects/ws/{staffed['project']}?token={bob_token}"
+    url = f"/ws/projects/{staffed['project']}?token={bob_token}"
     with client.websocket_connect(url) as ws:
         create_task(client, alice, staffed["board"], collaborators=[collaborator(BOB)])
         message = ws.receive_json()
@@ -132,20 +129,16 @@ def test_reading_a_task_never_damages_its_stored_cost(
     task = create_task(
         client, alice, staffed["board"], collaborators=[collaborator(BOB)]
     )
-    client.put(
-        "/tasks/edit_task",
+    client.patch(
+        f"/tasks/{task['_id']}",
         headers=alice,
-        params={"task_id": task["_id"]},
         json={"status": "complete", "time_to_complete": 2.0},
     )
 
-    first = client.get(f"/tasks/get_task/{task['_id']}", headers=alice)
+    first = client.get(f"/tasks/{task['_id']}", headers=alice)
     assert first.json()["cost"] == 50.0  # 25.0 * 2h
 
     # Readers of any role must leave the stored cost intact.
     for headers in (bob, alice):
-        assert (
-            client.get(f"/tasks/get_task/{task['_id']}", headers=headers).status_code
-            == 200
-        )
+        assert client.get(f"/tasks/{task['_id']}", headers=headers).status_code == 200
         assert mongo_db["tasks"].find_one({"_id": task["_id"]})["cost"] == 50.0

@@ -43,46 +43,31 @@ def collaborator(
 
 def create_project(client, headers, name="Project", admin_id=ALICE, collaborators=None):
     resp = client.post(
-        "/projects/create_project",
+        "/projects",
         headers=headers,
-        json={
-            "admin_id": admin_id,
-            "name": name,
-            "collaborators": collaborators or [],
-        },
+        json={"admin_id": admin_id, "name": name, "collaborators": collaborators or []},
     )
-    assert resp.status_code == 200, resp.text
+    assert resp.status_code == 201, resp.text
     return resp.json()
 
 
 def create_page(client, headers, project_id, name="Page"):
     resp = client.post(
-        "/pages/create_page",
-        headers=headers,
-        params={"project_id": project_id},
-        json={"name": name},
+        f"/projects/{project_id}/pages", headers=headers, json={"name": name}
     )
-    assert resp.status_code == 200, resp.text
+    assert resp.status_code == 201, resp.text
     return resp.json()
 
 
 def create_board(client, headers, page_id, name="Board"):
-    resp = client.post(
-        "/boards/create_board",
-        headers=headers,
-        params={"page_id": page_id},
-        json={"name": name},
-    )
-    assert resp.status_code == 200, resp.text
+    resp = client.post(f"/pages/{page_id}/boards", headers=headers, json={"name": name})
+    assert resp.status_code == 201, resp.text
     return resp.json()
 
 
 def create_task(client, headers, board_id, name="Task", **extra):
     resp = client.post(
-        "/tasks/create_task",
-        headers=headers,
-        params={"board_id": board_id},
-        json={"name": name, **extra},
+        f"/boards/{board_id}/tasks", headers=headers, json={"name": name, **extra}
     )
-    assert resp.status_code == 200, resp.text
+    assert resp.status_code == 201, resp.text
     return resp.json()

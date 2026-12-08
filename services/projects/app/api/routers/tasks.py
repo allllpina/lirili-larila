@@ -1,14 +1,14 @@
 from fastapi import APIRouter, Depends, Request
 
 from app.api.deps import get_board_service, get_task_service, get_user_data
-from app.schemas.projects import TaskCreate, TaskDocument, TaskMoveRequest, TaskUpdate
+from app.schemas.projects import TaskCreate, TaskDocument, TaskMove, TaskUpdate
 from app.services.board_service import BoardService
 from app.services.task_service import TaskService
 
-router = APIRouter(prefix="/tasks", tags=["Tasks"])
+router = APIRouter(tags=["Tasks"])
 
 
-@router.post("/create_task", response_model=TaskDocument)
+@router.post("/boards/{board_id}/tasks", response_model=TaskDocument, status_code=201)
 async def create_task(
     task: TaskCreate,
     board_id: str,
@@ -30,7 +30,39 @@ async def create_task(
     return new_task
 
 
-@router.delete("/delete_task/{task_id}")
+@router.get("/tasks/{task_id}", response_model=TaskDocument)
+async def get_task(
+    task_id: str,
+    user_data: dict = Depends(get_user_data),
+    service: TaskService = Depends(get_task_service),
+):
+    user_id = user_data["user_data"]["id"]
+    return await service.get_task_for_view(task_id, user_id)
+
+
+@router.patch("/tasks/{task_id}", response_model=TaskDocument)
+async def edit_task(
+    task_update: TaskUpdate,
+    task_id: str,
+    request: Request,
+    user_data: dict = Depends(get_user_data),
+    service: TaskService = Depends(get_task_service),  # <-- TaskService!
+):
+    user_id = user_data["user_data"]["id"]
+    updated_task = await service.update_task(task_id, task_update, user_id)
+
+    await request.app.state.SOCKETS.broadcast(
+        room=updated_task.project_id,
+        message={
+            "category": "tasks",
+            "content": updated_task.model_dump(),
+            "operation": "edit",
+        },
+    )
+    return updated_task
+
+
+@router.delete("/tasks/{task_id}")
 async def delete_task(
     task_id: str,
     request: Request,
@@ -60,68 +92,37 @@ async def delete_task(
     return result
 
 
-@router.put("/move_task")
+@router.post("/tasks/{task_id}/move")
 async def move_task(
-    move_data: TaskMoveRequest,
+    task_id: str,
+    move_data: TaskMove,
     request: Request,
     user_data: dict = Depends(get_user_data),
-    service: BoardService = Depends(get_board_service),  # <-- BoardService!
+    service: BoardService = Depends(get_board_service),
     task_service: TaskService = Depends(get_task_service),
 ):
     user_id = user_data["user_data"]["id"]
 
-    # Отримуємо таск для project_id
-    task_doc = await task_service.get_task(move_data.taskId, user_id)
+    # The task knows which board it is on; the client only says where it goes.
+    task = await task_service.get_task(task_id, user_id)
 
     await service.move_task_between_boards(
-        task_id=move_data.taskId,
-        giver_board_id=move_data.boardGiverId,
-        receiver_board_id=move_data.boardReceiverId,
+        task_id=task_id,
+        giver_board_id=task.board_id,
+        receiver_board_id=move_data.to_board_id,
         user_id=user_id,
     )
 
     await request.app.state.SOCKETS.broadcast(
-        room=task_doc.project_id,
+        room=task.project_id,
         message={
             "category": "tasks",
-            # Повертаємо дані про переміщення, щоб фронт оновив UI
-            "content": move_data.model_dump(),
+            "content": {
+                "task_id": task_id,
+                "from_board_id": task.board_id,
+                "to_board_id": move_data.to_board_id,
+            },
             "operation": "move",
         },
     )
     return {"status": "success"}
-
-
-# --- ОПЕРАЦІЇ ЧЕРЕЗ TASK SERVICE (Зміна контенту) ---
-
-
-@router.get("/get_task/{task_id}", response_model=TaskDocument)
-async def get_task(
-    task_id: str,
-    user_data: dict = Depends(get_user_data),
-    service: TaskService = Depends(get_task_service),
-):
-    user_id = user_data["user_data"]["id"]
-    return await service.get_task_for_view(task_id, user_id)
-
-
-@router.put("/edit_task", response_model=TaskDocument)
-async def edit_task(
-    task_update: TaskUpdate,
-    task_id: str,
-    request: Request,
-    user_data: dict = Depends(get_user_data),
-    service: TaskService = Depends(get_task_service),  # <-- TaskService!
-):
-    user_id = user_data["user_data"]["id"]
-    updated_task = await service.update_task(task_id, task_update, user_id)
-
-    await request.app.state.SOCKETS.broadcast(
-        room=updated_task.project_id,
-        message={
-            "category": "tasks",
-            "content": updated_task.model_dump(),
-            "operation": "edit",
-        },
-    )
-    return updated_task

@@ -16,77 +16,56 @@ RANK = {"viewer": 0, "editor": 1, "owner": 2}
 OPERATIONS = {
     "read_project": (
         "viewer",
-        lambda c, h, t: c.get(f"/projects/get_project/{t['project']}", headers=h),
+        lambda c, h, t: c.get(f"/projects/{t['project']}", headers=h),
     ),
-    "read_task": (
-        "viewer",
-        lambda c, h, t: c.get(f"/tasks/get_task/{t['task']}", headers=h),
-    ),
+    "read_task": ("viewer", lambda c, h, t: c.get(f"/tasks/{t['task']}", headers=h)),
     "create_page": (
         "editor",
         lambda c, h, t: c.post(
-            "/pages/create_page",
-            headers=h,
-            params={"project_id": t["project"]},
-            json={"name": "P"},
+            f"/projects/{t['project']}/pages", headers=h, json={"name": "P"}
         ),
     ),
     "edit_project_name": (
         "editor",
-        lambda c, h, t: c.put(
-            "/projects/edit_project",
-            headers=h,
-            params={"project_id": t["project"]},
-            json={"name": "New"},
+        lambda c, h, t: c.patch(
+            f"/projects/{t['project']}", headers=h, json={"name": "New"}
         ),
     ),
     "edit_project_members": (
         "owner",
-        lambda c, h, t: c.put(
-            "/projects/edit_project",
-            headers=h,
-            params={"project_id": t["project"]},
-            json={"collaborators": []},
+        lambda c, h, t: c.patch(
+            f"/projects/{t['project']}", headers=h, json={"collaborators": []}
         ),
     ),
     "edit_task": (
         "editor",
-        lambda c, h, t: c.put(
-            "/tasks/edit_task",
-            headers=h,
-            params={"task_id": t["task"]},
-            json={"priority": "high"},
+        lambda c, h, t: c.patch(
+            f"/tasks/{t['task']}", headers=h, json={"priority": "high"}
         ),
     ),
     "move_task": (
         "editor",
-        lambda c, h, t: c.put(
-            "/tasks/move_task",
+        lambda c, h, t: c.post(
+            f"/tasks/{t['task']}/move",
             headers=h,
-            json={
-                "taskId": t["task"],
-                "boardGiverId": t["board"],
-                "boardReceiverId": t["other_board"],
-            },
+            json={"to_board_id": t["other_board"]},
         ),
     ),
     "delete_task": (
         "editor",
-        lambda c, h, t: c.delete(f"/tasks/delete_task/{t['task']}", headers=h),
+        lambda c, h, t: c.delete(f"/tasks/{t['task']}", headers=h),
     ),
     "delete_page": (
         "editor",
-        lambda c, h, t: c.delete(f"/pages/delete_page/{t['page']}", headers=h),
+        lambda c, h, t: c.delete(f"/pages/{t['page']}", headers=h),
     ),
     "cost_report": (
         "owner",
-        lambda c, h, t: c.get(
-            f"/projects/get_cost_evaluation/{t['project']}", headers=h
-        ),
+        lambda c, h, t: c.get(f"/projects/{t['project']}/cost-report", headers=h),
     ),
     "delete_project": (
         "owner",
-        lambda c, h, t: c.delete(f"/projects/delete_project/{t['project']}", headers=h),
+        lambda c, h, t: c.delete(f"/projects/{t['project']}", headers=h),
     ),
 }
 
@@ -122,14 +101,17 @@ def test_permission_matrix(client, team, operation, role):
 
     resp = call(client, team["headers"][role], team)
 
-    expected = 200 if RANK[role] >= RANK[minimum] else 403
-    assert resp.status_code == expected, f"{role} -> {operation}: {resp.text}"
+    allowed = RANK[role] >= RANK[minimum]
+    if allowed:
+        assert resp.status_code in (200, 201), f"{role} -> {operation}: {resp.text}"
+    else:
+        assert resp.status_code == 403, f"{role} -> {operation}: {resp.text}"
 
 
 def test_my_role_is_reported_per_user(client, team):
     for role, headers in team["headers"].items():
-        resp = client.get(f"/projects/get_project/{team['project']}", headers=headers)
+        resp = client.get(f"/projects/{team['project']}", headers=headers)
         assert resp.json()["my_role"] == role
 
-    mine = client.get("/projects/my_projects", headers=team["headers"]["viewer"])
+    mine = client.get("/projects", headers=team["headers"]["viewer"])
     assert [p["my_role"] for p in mine.json()] == ["viewer"]

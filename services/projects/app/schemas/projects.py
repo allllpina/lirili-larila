@@ -118,7 +118,5 @@ class ProjectUpdate(BaseModel):
     collaborators: Optional[List[Collaborator]] = None
 
 
-class TaskMoveRequest(BaseModel):
-    taskId: str
-    boardGiverId: str
-    boardReceiverId: str
+class TaskMove(BaseModel):
+    to_board_id: str

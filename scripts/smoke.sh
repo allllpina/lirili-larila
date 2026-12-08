@@ -21,7 +21,7 @@ check() {
 check "frontend"              200       "$base/"
 check "auth docs"             200       "$base/auth/docs"
 check "projects docs"         200       "$base/api/v1/docs"
-check "projects needs a token" "401|403" "$base/api/v1/projects/my_projects"
+check "projects needs a token" "401|403" "$base/api/v1/projects"
 check "refresh needs a cookie" 401       "$base/auth/refresh" -X POST
 
 exit $failed

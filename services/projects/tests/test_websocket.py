@@ -7,7 +7,7 @@ POLICY_VIOLATION = 1008
 
 
 def ws_url(project_id, token=None):
-    url = f"/projects/ws/{project_id}"
+    url = f"/ws/projects/{project_id}"
     return f"{url}?token={token}" if token else url
 
 
