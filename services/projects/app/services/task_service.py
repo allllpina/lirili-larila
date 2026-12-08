@@ -1,9 +1,10 @@
 from typing import List, Tuple
 
 from app.db.models import Role, TaskDocument
+from app.domain.privacy import without_rates
 from app.repositories import AccessRepository, TaskRepository
 from app.schemas.projects import CollaboratorCostInfo, TaskUpdate
-from app.services.rates import resolve_task_collaborators, without_rates
+from app.services.assignees import resolve_task_collaborators
 
 from .exceptions import BusinessLogicError, NotFoundError
 from .permissions import ensure_role

@@ -7,6 +7,7 @@ member is an entry in `collaborators`. One source of truth, nothing to keep in s
 from pymongo.asynchronous.database import AsyncDatabase
 
 from app.db.models import Role
+from app.domain.roles import resolve_role
 
 
 class AccessRepository:
@@ -35,14 +36,3 @@ class AccessRepository:
         for collaborator in project.get("collaborators", []):
             rates[collaborator["usr_id"]] = collaborator.get("salary") or 0.0
         return rates
-
-
-def resolve_role(admin_id: int, collaborators: list[dict], user_id: int) -> Role | None:
-    """Pure role lookup over plain data (a project document's fields)."""
-    if admin_id == user_id:
-        return "owner"
-    for collaborator in collaborators:
-        if collaborator["usr_id"] == user_id:
-            # Documents from before permissions existed have no value: they were editors.
-            return collaborator.get("permission", "editor")
-    return None

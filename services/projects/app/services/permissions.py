@@ -1,6 +1,7 @@
 """Role checks shared by all services."""
 
 from app.db.models import Role
+from app.domain.roles import at_least
 from app.repositories import AccessRepository
 from app.services.exceptions import PermissionDeniedError
 
@@ -15,7 +16,7 @@ async def ensure_role(
 ) -> Role:
     """Raise PermissionDeniedError unless the user has at least the given role."""
     role = await access_repo.get_role(project_id, user_id)
-    if role is None or _RANK[role] < _RANK[minimum]:
+    if not at_least(role, minimum):
         raise PermissionDeniedError(
             f"Requires at least '{minimum}' access to project {project_id}"
         )

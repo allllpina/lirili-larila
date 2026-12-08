@@ -2,6 +2,8 @@ import uuid
 from typing import List
 
 from app.db.models import ProjectDocument, Role
+from app.domain.privacy import hide_rates, without_rates
+from app.domain.roles import resolve_role
 from app.repositories import (
     AccessRepository,
     BoardRepository,
@@ -9,7 +11,6 @@ from app.repositories import (
     ProjectRepository,
     TaskRepository,
 )
-from app.repositories.access import resolve_role
 from app.schemas.projects import (
     FullBoard,
     FullPage,
@@ -18,7 +19,6 @@ from app.schemas.projects import (
     ProjectPriceReport,
     ProjectUpdate,
 )
-from app.services.rates import hide_rates, without_rates
 
 from .exceptions import BusinessLogicError, NotFoundError, PermissionDeniedError
 from .page_service import PageService

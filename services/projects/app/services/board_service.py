@@ -1,6 +1,7 @@
 import uuid
 
 from app.db.models import BoardDocument, Role, TaskDocument
+from app.domain.privacy import cost_for, without_cost, without_rates
 from app.repositories import (
     AccessRepository,
     BoardRepository,
@@ -14,12 +15,7 @@ from app.schemas.projects import (
     TaskCreate,
     TaskPriceInfo,
 )
-from app.services.rates import (
-    cost_for,
-    resolve_task_collaborators,
-    without_cost,
-    without_rates,
-)
+from app.services.assignees import resolve_task_collaborators
 
 from .exceptions import BusinessLogicError, NotFoundError
 from .permissions import ensure_role

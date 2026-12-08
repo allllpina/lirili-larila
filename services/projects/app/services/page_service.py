@@ -1,9 +1,9 @@
 import uuid
 
 from app.db.models import PageDocument, Role
+from app.domain.privacy import cost_for, without_cost
 from app.repositories import AccessRepository, PageRepository, ProjectRepository
 from app.schemas.projects import PageCreate, PagePriceInfo, PageUpdate
-from app.services.rates import cost_for, without_cost
 
 from .board_service import BoardService  # Використовуємо BoardService для каскаду
 from .exceptions import BusinessLogicError, NotFoundError
