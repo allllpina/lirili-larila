@@ -72,7 +72,7 @@ export default function PageView() {
     const taskId = draggableId;
 
     try {
-      await taskService.move({ taskId, boardGiverId, boardReceiverId });
+      await taskService.move(taskId, boardReceiverId);
       setBoardRefreshTriggers((prev) => ({
         ...prev,
         [boardGiverId]: (prev[boardGiverId] || 0) + 1,
