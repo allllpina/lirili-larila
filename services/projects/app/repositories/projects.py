@@ -54,6 +54,6 @@ class ProjectRepository:
         """
         Знаходить усі проекти, де користувач є адміном АБО колаборатором.
         """
-        query = {"$or": [{"admin_id": user_id}, {"collaborators.usr_id": user_id}]}
+        query = {"$or": [{"owner_id": user_id}, {"collaborators.user_id": user_id}]}
         cursor = self.collection.find(query)
         return [ProjectDocument.model_validate(doc) async for doc in cursor]

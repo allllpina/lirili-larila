@@ -3,13 +3,15 @@ from typing import Annotated, List, Literal, Optional, Union
 from pydantic import BaseModel, Field
 
 Role = Literal["owner", "editor", "viewer"]
+Priority = Literal["low", "medium", "high"]
+Status = Literal["not_done", "in_progress", "complete"]
 
 
 class Collaborator(BaseModel):
-    usr_id: int
+    user_id: int
     role: str  # job title, e.g. "developer" (NOT a permission)
-    salary: float | None = None  # None = hidden from this viewer (or not set)
-    # What the member may do in the project. The owner is `admin_id`, not an entry here.
+    hourly_rate: float | None = None  # None = hidden from this viewer (or not set)
+    # What the member may do in the project. The owner is `owner_id`, not an entry here.
     # Documents from before permissions existed have no value: they were editors.
     permission: Literal["editor", "viewer"] = "editor"
 
@@ -52,8 +54,8 @@ class TaskDocument(BaseModel):
     description: str
     collaborators: List[Collaborator]
 
-    priority: Literal["low", "medium", "high", "None"]
-    status: Literal["complete", "in progress", "not done"]
+    priority: Priority | None = None
+    status: Status
     tags: List[str]
 
     custom_fields: List[CustomField]
@@ -98,7 +100,7 @@ class ProjectDocument(BaseModel):
     """Модель, що описує документ в колекції 'projects'"""
 
     id: str = Field(..., alias="_id")
-    admin_id: int
+    owner_id: int
     name: str
     description: str
     collaborators: List[Collaborator]

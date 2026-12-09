@@ -7,8 +7,8 @@ from app.domain.privacy import cost_for, hide_rates
 from app.domain.roles import at_least, resolve_role
 
 
-def collab(user_id: int, salary: float) -> Collaborator:
-    return Collaborator(usr_id=user_id, role="dev", salary=salary)
+def collab(user_id: int, hourly_rate: float) -> Collaborator:
+    return Collaborator(user_id=user_id, role="dev", hourly_rate=hourly_rate)
 
 
 @pytest.mark.parametrize(
@@ -27,7 +27,7 @@ def test_at_least(role, minimum, expected):
 
 
 def test_resolve_role():
-    collaborators = [{"usr_id": 2, "permission": "viewer"}, {"usr_id": 3}]
+    collaborators = [{"user_id": 2, "permission": "viewer"}, {"user_id": 3}]
 
     assert resolve_role(1, collaborators, 1) == "owner"
     assert resolve_role(1, collaborators, 2) == "viewer"
@@ -38,7 +38,7 @@ def test_resolve_role():
 def test_hide_rates_keeps_only_the_requested_users_rate():
     hidden = hide_rates([collab(1, 10.0), collab(2, 20.0)], keep_for=2)
 
-    assert [c.salary for c in hidden] == [None, 20.0]
+    assert [c.hourly_rate for c in hidden] == [None, 20.0]
 
 
 def test_hide_rates_does_not_touch_its_input():
@@ -46,7 +46,7 @@ def test_hide_rates_does_not_touch_its_input():
 
     hide_rates(original)
 
-    assert original[0].salary == 10.0
+    assert original[0].hourly_rate == 10.0
 
 
 def test_cost_is_visible_to_the_owner_only():

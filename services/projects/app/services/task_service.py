@@ -79,17 +79,17 @@ class TaskService:
         cost_breakdown_list = []
 
         for collab in task.collaborators:
-            if collab.salary is None:
+            if collab.hourly_rate is None:
                 # A public view (rates stripped) must never reach this calculation:
                 # it would store a wrong cost. Fail loudly instead.
                 raise ValueError("Cost calculation needs the stored task, with rates")
-            pay = collab.salary * task.time_to_complete
+            pay = collab.hourly_rate * task.time_to_complete
             total_cost += pay
 
             cost_breakdown_list.append(
                 CollaboratorCostInfo(
-                    usr_id=collab.usr_id,
-                    hourly_rate=collab.salary,
+                    user_id=collab.user_id,
+                    hourly_rate=collab.hourly_rate,
                     hours_worked=task.time_to_complete,
                     total_pay=pay,
                 )

@@ -1,6 +1,6 @@
 """Who may do what in a project, derived from the project document itself.
 
-There is no separate access list: `admin_id` is the owner and every other
+There is no separate access list: `owner_id` is the owner and every other
 member is an entry in `collaborators`. One source of truth, nothing to keep in sync.
 """
 
@@ -17,22 +17,22 @@ class AccessRepository:
     async def get_role(self, project_id: str, user_id: int) -> Role | None:
         """The user's role, or None if they are not a member (or no such project)."""
         project = await self.collection.find_one(
-            {"_id": project_id}, {"admin_id": 1, "collaborators": 1}
+            {"_id": project_id}, {"owner_id": 1, "collaborators": 1}
         )
         if project is None:
             return None
         return resolve_role(
-            project["admin_id"], project.get("collaborators", []), user_id
+            project["owner_id"], project.get("collaborators", []), user_id
         )
 
     async def get_rates(self, project_id: str) -> dict[int, float]:
         """Hourly rate of every member. The owner counts as 0 unless listed as a collaborator."""
         project = await self.collection.find_one(
-            {"_id": project_id}, {"admin_id": 1, "collaborators": 1}
+            {"_id": project_id}, {"owner_id": 1, "collaborators": 1}
         )
         if project is None:
             return {}
-        rates = {project["admin_id"]: 0.0}
+        rates = {project["owner_id"]: 0.0}
         for collaborator in project.get("collaborators", []):
-            rates[collaborator["usr_id"]] = collaborator.get("salary") or 0.0
+            rates[collaborator["user_id"]] = collaborator.get("hourly_rate") or 0.0
         return rates

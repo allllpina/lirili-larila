@@ -17,8 +17,8 @@ def costed(client, alice, bob, carol, mongo_db):
         client,
         alice,
         collaborators=[
-            collaborator(BOB, salary=25.0, permission="editor"),
-            collaborator(CAROL, salary=40.0, permission="viewer"),
+            collaborator(BOB, hourly_rate=25.0, permission="editor"),
+            collaborator(CAROL, hourly_rate=40.0, permission="viewer"),
         ],
     )
     page = create_page(client, alice, project["_id"])

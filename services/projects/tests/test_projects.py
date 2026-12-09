@@ -107,9 +107,9 @@ def test_removing_all_collaborators_revokes_their_access(client, alice, bob):
 
 def test_the_owner_is_the_authenticated_user_not_the_request_body(client, alice, bob):
     # Bob claims Alice is the admin; the server must ignore that.
-    project = create_project(client, bob, admin_id=ALICE)
+    project = create_project(client, bob, owner_id=ALICE)
 
-    assert project["admin_id"] == BOB
+    assert project["owner_id"] == BOB
     assert client.get(f"/projects/{project['_id']}", headers=alice).status_code == 403
 
 
@@ -117,11 +117,11 @@ def test_projects_from_before_permissions_existed_still_work(client, bob, mongo_
     mongo_db["projects"].insert_one(
         {
             "_id": "legacy-project",
-            "admin_id": ALICE,
+            "owner_id": ALICE,
             "name": "Legacy",
             "description": "",
             "collaborators": [
-                {"usr_id": BOB, "role": "dev", "salary": 1.0}
+                {"user_id": BOB, "role": "dev", "hourly_rate": 1.0}
             ],  # no "permission"
             "cost": 0.0,
             "page_ids": [],

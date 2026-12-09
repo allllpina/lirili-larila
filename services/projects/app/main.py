@@ -7,6 +7,7 @@ from app.api.errors import register_exception_handlers
 from app.api.routers import boards, pages, projects, tasks
 from app.core.config import get_settings
 from app.db.indexes import ensure_indexes
+from app.db.migrations import run_migrations
 from app.db.mongo import close_mongo_connection, connect_to_mongo, db_manager
 from app.realtime.hub import WSHub
 
@@ -14,6 +15,7 @@ from app.realtime.hub import WSHub
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await connect_to_mongo()
+    await run_migrations(db_manager.db)
     await ensure_indexes(db_manager.db)
 
     app.state.SOCKETS = WSHub()

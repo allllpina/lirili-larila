@@ -2,7 +2,7 @@
 
 # collection -> fields that are queried by (see the repositories)
 INDEXES: dict[str, list[str]] = {
-    "projects": ["admin_id", "collaborators.usr_id"],
+    "projects": ["owner_id", "collaborators.user_id"],
     "pages": ["project_id"],
     "boards": ["page_id", "project_id"],
     "tasks": ["board_id", "project_id"],

@@ -10,9 +10,9 @@ T = TypeVar("T")
 def hide_rates(
     collaborators: list[Collaborator], keep_for: int | None = None
 ) -> list[Collaborator]:
-    """Copies of the collaborators without a salary (except for `keep_for`)."""
+    """Copies of the collaborators without a hourly_rate (except for `keep_for`)."""
     return [
-        c if c.usr_id == keep_for else c.model_copy(update={"salary": None})
+        c if c.user_id == keep_for else c.model_copy(update={"hourly_rate": None})
         for c in collaborators
     ]
 

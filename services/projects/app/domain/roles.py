@@ -10,12 +10,12 @@ def at_least(role: Role | None, minimum: Role) -> bool:
     return role is not None and _RANK[role] >= _RANK[minimum]
 
 
-def resolve_role(admin_id: int, collaborators: list[dict], user_id: int) -> Role | None:
+def resolve_role(owner_id: int, collaborators: list[dict], user_id: int) -> Role | None:
     """A user's role from a project's fields: the admin is the owner, the rest are collaborators."""
-    if admin_id == user_id:
+    if owner_id == user_id:
         return "owner"
     for collaborator in collaborators:
-        if collaborator["usr_id"] == user_id:
+        if collaborator["user_id"] == user_id:
             # Documents from before permissions existed have no value: they were editors.
             return collaborator.get("permission", "editor")
     return None

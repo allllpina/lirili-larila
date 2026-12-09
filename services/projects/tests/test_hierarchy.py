@@ -25,8 +25,8 @@ def test_creating_the_full_hierarchy_links_every_level(client, alice, mongo_db):
     assert task["board_id"] == board["_id"]
     assert task["project_id"] == project["_id"]
     # Defaults of TaskCreate
-    assert task["priority"] == "None"
-    assert task["status"] == "not done"
+    assert task["priority"] is None
+    assert task["status"] == "not_done"
 
     resp = client.get(f"/projects/{project['_id']}", headers=alice)
     assert resp.json()["page_ids"] == [page["_id"]]
@@ -151,7 +151,7 @@ def test_delete_project_cascades_to_everything_below(client, alice, mongo_db):
 
 def test_cost_report_sums_completed_tasks(client, alice):
     project = create_project(
-        client, alice, collaborators=[collaborator(ALICE, salary=10.0)]
+        client, alice, collaborators=[collaborator(ALICE, hourly_rate=10.0)]
     )
     page = create_page(client, alice, project["_id"])
     board = create_board(client, alice, page["_id"])

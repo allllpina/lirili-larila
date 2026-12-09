@@ -12,9 +12,11 @@ async def resolve_task_collaborators(
     rates = await access_repo.get_rates(project_id)
     resolved = []
     for assignee in requested:
-        if assignee.usr_id not in rates:
+        if assignee.user_id not in rates:
             raise BusinessLogicError(
-                f"User {assignee.usr_id} is not a member of the project"
+                f"User {assignee.user_id} is not a member of the project"
             )
-        resolved.append(assignee.model_copy(update={"salary": rates[assignee.usr_id]}))
+        resolved.append(
+            assignee.model_copy(update={"hourly_rate": rates[assignee.user_id]})
+        )
     return resolved

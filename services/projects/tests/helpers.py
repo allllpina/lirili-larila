@@ -30,22 +30,27 @@ def auth_headers(user_id: int) -> dict:
 
 def collaborator(
     user_id: int,
-    salary: float = 10.0,
+    hourly_rate: float = 10.0,
     role: str = "developer",
     permission: str = "editor",
 ) -> dict:
-    return {"usr_id": user_id, "role": role, "salary": salary, "permission": permission}
+    return {
+        "user_id": user_id,
+        "role": role,
+        "hourly_rate": hourly_rate,
+        "permission": permission,
+    }
 
 
 # NOTE: HTTP responses use the "_id" alias (FastAPI serializes by alias),
 # while WebSocket messages use model_dump() and therefore carry "id".
 
 
-def create_project(client, headers, name="Project", admin_id=ALICE, collaborators=None):
+def create_project(client, headers, name="Project", owner_id=ALICE, collaborators=None):
     resp = client.post(
         "/projects",
         headers=headers,
-        json={"admin_id": admin_id, "name": name, "collaborators": collaborators or []},
+        json={"owner_id": owner_id, "name": name, "collaborators": collaborators or []},
     )
     assert resp.status_code == 201, resp.text
     return resp.json()

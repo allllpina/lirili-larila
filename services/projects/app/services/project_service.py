@@ -60,7 +60,7 @@ class ProjectService:
         """(C) Creates a project; the authenticated user becomes its owner."""
         doc_data = project_data.model_dump()
         doc_data["_id"] = str(uuid.uuid4())
-        doc_data["admin_id"] = user_id  # never trust the client for this
+        doc_data["owner_id"] = user_id  # never trust the client for this
         doc_data["page_ids"] = []
         project = await self.project_repo.create(doc_data)
         project.my_role = "owner"
@@ -82,7 +82,7 @@ class ProjectService:
         projects = await self.project_repo.get_projects_by_user(user_id)
         for project in projects:
             project.my_role = resolve_role(
-                project.admin_id,
+                project.owner_id,
                 [c.model_dump() for c in project.collaborators],
                 user_id,
             )
