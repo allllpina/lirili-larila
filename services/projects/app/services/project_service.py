@@ -47,9 +47,11 @@ class ProjectService:
     ) -> Role:
         return await ensure_role(self.access_repo, user_id, project_id, minimum)
 
-    def _present(self, project: ProjectDocument, user_id: int) -> ProjectDocument:
-        """Non-owners see only their own rate and no costs."""
-        if project.my_role != "owner":
+    async def _present(self, project: ProjectDocument, user_id: int) -> ProjectDocument:
+        """What this user may see: owners get the live cost, others only their own rate."""
+        if project.my_role == "owner":
+            project.cost = await self.task_repo.sum_cost({"project_id": project.id})
+        else:
             project.collaborators = hide_rates(project.collaborators, keep_for=user_id)
             project.cost = 0.0
         return project
@@ -75,7 +77,7 @@ class ProjectService:
             raise NotFoundError(f"Project {project_id} not found")
 
         project.my_role = await self._ensure_access(user_id, project_id, minimum)
-        return self._present(project, user_id)
+        return await self._present(project, user_id)
 
     async def get_user_projects(self, user_id: int) -> List[ProjectDocument]:
         """(R) All projects the user is a member of, with their role in each."""
@@ -86,7 +88,7 @@ class ProjectService:
                 [c.model_dump() for c in project.collaborators],
                 user_id,
             )
-            self._present(project, user_id)
+            await self._present(project, user_id)
         return projects
 
     async def update_project(
@@ -108,7 +110,7 @@ class ProjectService:
 
         updated = await self.project_repo.get_by_id(project_id)
         updated.my_role = project.my_role
-        return self._present(updated, user_id)
+        return await self._present(updated, user_id)
 
     async def delete_project(self, project_id: str, user_id: int) -> dict:
         """(D) Cascade-deletes a project -> pages -> boards -> tasks.
@@ -184,9 +186,6 @@ class ProjectService:
 
             except NotFoundError:
                 pass
-
-        if project.cost != project_total_cost:
-            await self.project_repo.update(project.id, {"cost": project_total_cost})
 
         return ProjectPriceReport(
             project_id=project.id,

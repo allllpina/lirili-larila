@@ -29,12 +29,7 @@ def costed(client, alice, bob, carol, mongo_db):
         headers=alice,
         json={"status": "complete", "time_to_complete": 2.0},
     )
-    for collection, doc_id in (
-        ("projects", project["_id"]),
-        ("pages", page["_id"]),
-        ("boards", board["_id"]),
-    ):
-        mongo_db[collection].update_one({"_id": doc_id}, {"$set": {"cost": 123.0}})
+
     return {
         "project": project["_id"],
         "page": page["_id"],
@@ -58,12 +53,11 @@ def costs_seen_by(client, headers, ids) -> dict:
 
 def test_the_owner_sees_every_cost(client, costed):
     seen = costs_seen_by(client, costed["headers"]["owner"], costed)
-
     assert seen == {
-        "project": 123.0,
-        "mine": 123.0,
-        "page": 123.0,
-        "board": 123.0,
+        "project": 50.0,
+        "mine": 50.0,
+        "page": 50.0,
+        "board": 50.0,
         "task": 50.0,
     }
 
@@ -79,7 +73,6 @@ def test_reading_as_another_role_does_not_damage_stored_costs(client, costed, mo
     costs_seen_by(client, costed["headers"]["viewer"], costed)
 
     assert mongo_db["tasks"].find_one({"_id": costed["task"]})["cost"] == 50.0
-    assert mongo_db["boards"].find_one({"_id": costed["board"]})["cost"] == 123.0
 
 
 def test_write_responses_carry_no_cost(client, costed):
@@ -104,3 +97,45 @@ def test_websocket_events_carry_no_cost(client, costed, bob_token):
         message = ws.receive_json()
 
     assert message["content"]["cost"] == 0.0
+
+
+def test_the_cost_is_stored_when_the_task_changes_not_when_it_is_read(
+    client, alice, costed, mongo_db
+):
+    task = create_task(
+        client, alice, costed["board"], collaborators=[collaborator(BOB)]
+    )
+
+    client.patch(
+        f"/tasks/{task['_id']}",
+        headers=alice,
+        json={"status": "complete", "time_to_complete": 2.0},
+    )
+    assert (
+        mongo_db["tasks"].find_one({"_id": task["_id"]})["cost"] == 50.0
+    )  # no GET happened
+
+    client.patch(f"/tasks/{task['_id']}", headers=alice, json={"time_to_complete": 3.0})
+    assert mongo_db["tasks"].find_one({"_id": task["_id"]})["cost"] == 75.0
+
+
+def test_reading_never_writes(client, alice, costed, mongo_db):
+    task = create_task(
+        client, alice, costed["board"], collaborators=[collaborator(BOB)]
+    )
+    mongo_db["tasks"].update_one({"_id": task["_id"]}, {"$set": {"cost": 999.0}})
+
+    seen = client.get(f"/tasks/{task['_id']}", headers=alice).json()["cost"]
+
+    assert seen == 999.0  # a read returns what is stored...
+    assert (
+        mongo_db["tasks"].find_one({"_id": task["_id"]})["cost"] == 999.0
+    )  # ...and changes nothing
+
+
+def test_saving_unchanged_values_is_not_an_error(client, alice, costed):
+    page = create_page(client, alice, costed["project"], name="Same")
+
+    resp = client.patch(f"/pages/{page['_id']}", headers=alice, json={"name": "Same"})
+
+    assert resp.status_code == 200

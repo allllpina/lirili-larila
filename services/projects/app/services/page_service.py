@@ -1,7 +1,7 @@
 import uuid
 
 from app.db.models import PageDocument, Role
-from app.domain.privacy import cost_for, without_cost
+from app.domain.privacy import without_cost
 from app.repositories import AccessRepository, PageRepository, ProjectRepository
 from app.schemas.projects import PageCreate, PagePriceInfo, PageUpdate
 
@@ -57,7 +57,10 @@ class PageService:
             raise NotFoundError(f"Page {page_id} not found")
 
         role = await self._ensure_access(user_id, page.project_id, minimum)
-        return cost_for(page, role)
+        page.cost = (
+            await self.board_service.cost_of_page(page_id) if role == "owner" else 0.0
+        )
+        return page
 
     async def delete_page(self, page_id: str, user_id: int) -> dict:
         """(D) Cascade-deletes a page -> boards -> tasks."""
@@ -114,9 +117,6 @@ class PageService:
             except NotFoundError:
                 # Дошка не знайдена, пропускаємо
                 pass
-
-        if page.cost != page_total_cost:
-            await self.page_repo.update(page.id, {"cost": page_total_cost})
 
         return PagePriceInfo(
             page_id=page.id,

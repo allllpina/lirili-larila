@@ -1,9 +1,8 @@
-from types import SimpleNamespace
-
 import pytest
 
-from app.db.models import Collaborator
-from app.domain.privacy import cost_for, hide_rates
+from app.db.models import Collaborator, TaskDocument
+from app.domain.costs import task_cost
+from app.domain.privacy import hide_rates
 from app.domain.roles import at_least, resolve_role
 
 
@@ -49,7 +48,34 @@ def test_hide_rates_does_not_touch_its_input():
     assert original[0].hourly_rate == 10.0
 
 
-def test_cost_is_visible_to_the_owner_only():
-    assert cost_for(SimpleNamespace(cost=5.0), "owner").cost == 5.0
-    assert cost_for(SimpleNamespace(cost=5.0), "editor").cost == 0.0
-    assert cost_for(SimpleNamespace(cost=5.0), None).cost == 0.0
+def make_task(status="complete", time=2.0, rates=(25.0, 15.0)) -> TaskDocument:
+    return TaskDocument(
+        _id="t",
+        name="T",
+        description="",
+        board_id="b",
+        project_id="p",
+        status=status,
+        time_to_complete=time,
+        tags=["tag1", "tag2"],
+        custom_fields=[],
+        collaborators=[
+            {"user_id": i, "role": "dev", "hourly_rate": rate}
+            for i, rate in enumerate(rates, 1)
+        ],
+    )
+
+
+def test_a_complete_task_costs_rate_times_hours_per_assignee():
+    assert task_cost(make_task()) == 80.0  # (25 + 15) * 2h
+
+
+def test_an_unfinished_or_untimed_task_costs_nothing():
+    assert task_cost(make_task(status="in_progress")) == 0.0
+    assert task_cost(make_task(time=None)) == 0.0
+
+
+def test_a_task_without_rates_cannot_be_priced():
+    stripped = make_task(rates=(None,))
+    with pytest.raises(ValueError):
+        task_cost(stripped)

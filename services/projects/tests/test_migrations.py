@@ -87,3 +87,45 @@ def test_each_migration_runs_once(mongo_db):
 
     assert "0001_rename_fields_and_enums" in first
     assert second == []
+
+
+recompute = importlib.import_module("app.db.migrations.0002_recompute_costs")
+
+
+def test_costs_are_recomputed_and_stored_aggregates_dropped(mongo_db):
+    team = [
+        {"user_id": 2, "role": "dev", "hourly_rate": 25.0},
+        {"user_id": 3, "role": "dev", "hourly_rate": 15.0},
+    ]
+    mongo_db["tasks"].insert_many(
+        [
+            {
+                "_id": "done",
+                "status": "complete",
+                "time_to_complete": 2.0,
+                "collaborators": team,
+                "cost": 0.0,
+            },
+            {
+                "_id": "open",
+                "status": "in_progress",
+                "time_to_complete": 2.0,
+                "collaborators": team,
+                "cost": 99.0,
+            },
+            {"_id": "notime", "status": "complete", "collaborators": team, "cost": 5.0},
+            {
+                "_id": "nobody",
+                "status": "complete",
+                "time_to_complete": 1.0,
+                "cost": 7.0,
+            },
+        ]
+    )
+    mongo_db["boards"].insert_one({"_id": "b", "cost": 123.0})
+
+    run(recompute.upgrade)
+
+    costs = {task["_id"]: task["cost"] for task in mongo_db["tasks"].find()}
+    assert costs == {"done": 80.0, "open": 0.0, "notime": 0.0, "nobody": 0.0}
+    assert "cost" not in mongo_db["boards"].find_one({"_id": "b"})

@@ -2,7 +2,7 @@
 
 from typing import TypeVar
 
-from app.db.models import Collaborator, Role, TaskDocument
+from app.db.models import Collaborator, TaskDocument
 
 T = TypeVar("T")
 
@@ -21,11 +21,6 @@ def without_cost(doc: T) -> T:
     """Costs are derived from rates (cost / hours = rate), so they are as private as the rates."""
     doc.cost = 0.0
     return doc
-
-
-def cost_for(doc: T, role: Role | None) -> T:
-    """Reads: the cost is visible to the owner only."""
-    return doc if role == "owner" else without_cost(doc)
 
 
 def without_rates(task: TaskDocument) -> TaskDocument:

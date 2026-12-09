@@ -1,6 +1,7 @@
 from typing import List, Tuple
 
 from app.db.models import Role, TaskDocument
+from app.domain.costs import cost_lines, task_cost
 from app.domain.privacy import without_rates
 from app.repositories import AccessRepository, TaskRepository
 from app.schemas.projects import CollaboratorCostInfo, TaskUpdate
@@ -31,18 +32,45 @@ class TaskService:
         await self._ensure_access(user_id, task.project_id, minimum)
         return without_rates(task)
 
+    def price_details(
+        self, task: TaskDocument
+    ) -> Tuple[float, List[CollaboratorCostInfo]]:
+        """Cost of a stored task and its per-assignee breakdown. Pure: nothing is stored."""
+        lines = cost_lines(task)
+        return (
+            sum(line.pay for line in lines),
+            [
+                CollaboratorCostInfo(
+                    user_id=line.user_id,
+                    hourly_rate=line.hourly_rate,
+                    hours_worked=line.hours,
+                    total_pay=line.pay,
+                )
+                for line in lines
+            ],
+        )
+
+    async def store_cost(self, task_id: str) -> TaskDocument:
+        """Keep the stored cost in line with what the task now says (status, time, assignees)."""
+        task = await self.task_repo.get_by_id(task_id)
+        cost = task_cost(task)
+        if task.cost != cost:
+            await self.task_repo.update(task_id, {"cost": cost})
+            task.cost = cost
+        return task
+
     async def get_task_for_view(self, task_id: str, user_id: int) -> TaskDocument:
-        """(R) The task as the API shows it: no rates; the cost for the owner only."""
+        """(R) The task as the API shows it: no rates; the cost for the owner only.
+
+        A plain read: nothing is recalculated or written."""
         task = await self.task_repo.get_by_id(task_id)
         if not task:
             raise NotFoundError(f"Task {task_id} not found")
         role = await self._ensure_access(user_id, task.project_id)
 
-        # Recalculate from the STORED task (rates included) before anything is hidden.
-        price, _ = await self.calculate_task_price_details(task)
-
+        stored_cost = task.cost
         view = without_rates(task)
-        view.cost = price if role == "owner" else 0.0
+        view.cost = stored_cost if role == "owner" else 0.0
         return view
 
     async def update_task(
@@ -64,7 +92,8 @@ class TaskService:
         if not success:
             raise NotFoundError(f"Task {task_id} could not be updated")
 
-        return without_rates(await self.task_repo.get_by_id(task_id))
+        stored = await self.store_cost(task_id)
+        return without_rates(stored)
 
     async def calculate_task_price_details(
         self, task: TaskDocument

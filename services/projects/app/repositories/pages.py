@@ -32,7 +32,7 @@ class PageRepository:
         result: UpdateResult = await self.collection.update_one(
             {"_id": doc_id}, {"$set": update_data}
         )
-        return result.modified_count > 0
+        return result.matched_count > 0
 
     async def get_by_project_id(self, project_id: str) -> List[PageDocument]:
         cursor = self.collection.find({"project_id": project_id})
@@ -48,10 +48,10 @@ class PageRepository:
         result: UpdateResult = await self.collection.update_one(
             {"_id": page_id}, {"$push": {"board_ids": board_id}}
         )
-        return result.modified_count > 0
+        return result.matched_count > 0
 
     async def remove_board_id(self, page_id: str, board_id: str) -> bool:
         result: UpdateResult = await self.collection.update_one(
             {"_id": page_id}, {"$pull": {"board_ids": board_id}}
         )
-        return result.modified_count > 0
+        return result.matched_count > 0
