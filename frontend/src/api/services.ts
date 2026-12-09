@@ -52,7 +52,6 @@ export const projectService = {
   create: async (data: {
     name: string;
     description: string;
-    admin_id: number;
     collaborators: Collaborator[];
   }) => projectsApi.post<Project>("/projects", data),
 
@@ -128,8 +127,8 @@ export const taskService = {
     data: {
       name: string;
       description: string;
-      priority: "low" | "medium" | "high" | "None";
-      status: "complete" | "in progress" | "not done";
+      priority: "low" | "medium" | "high" | null;
+      status: "complete" | "in_progress" | "not_done";
       tags: string[];
       collaborators: Collaborator[];
       custom_fields: CustomField[];
