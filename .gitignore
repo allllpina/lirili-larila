@@ -150,7 +150,7 @@ Desktop.ini
 # ==========================
 # Docker
 # ==========================
-docker-compose.override.yml
+compose.override.yml
 
 # ==========================
 # Project Specific
