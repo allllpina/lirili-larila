@@ -254,7 +254,7 @@ export default function ProjectView() {
         isOpen={isPageModalOpen}
         onClose={() => setIsPageModalOpen(false)}
         onSuccess={refreshProject}
-        projectId={project._id}
+        projectId={project.id}
       />
 
       <EditProjectModal

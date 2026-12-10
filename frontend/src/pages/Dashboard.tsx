@@ -69,8 +69,8 @@ export default function Dashboard() {
           {/* Список проектів */}
           {projects.map((project) => (
             <Link
-              key={project._id}
-              to={`/project/${project._id}`}
+              key={project.id}
+              to={`/project/${project.id}`}
               className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition flex flex-col justify-between h-48 group"
             >
               <div>
@@ -87,7 +87,7 @@ export default function Dashboard() {
 
               <div className="flex justify-between items-center mt-4 pt-4 border-t border-gray-100">
                 <span className="text-xs text-gray-400 font-mono">
-                  ID: {project._id.slice(-4)}
+                  ID: {project.id.slice(-4)}
                 </span>
                 {project.my_role === "owner" ? (
                   <span className="text-sm font-semibold text-green-600 bg-green-50 px-2 py-1 rounded">

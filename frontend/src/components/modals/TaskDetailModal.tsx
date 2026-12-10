@@ -119,7 +119,7 @@ export default function TaskDetailModal({
   const handleDelete = async () => {
     if (!task) return;
     try {
-      await taskService.delete(task._id);
+      await taskService.delete(task.id);
       onUpdate();
       onClose();
     } catch (e) {
@@ -147,7 +147,7 @@ export default function TaskDetailModal({
       field.checked = !field.checked;
       setTask({ ...task, custom_fields: newFields });
       try {
-        await taskService.update(task._id, { custom_fields: newFields });
+        await taskService.update(task.id, { custom_fields: newFields });
         onUpdate();
       } catch (error) {
         loadTask();
@@ -163,7 +163,7 @@ export default function TaskDetailModal({
     const newFields = JSON.parse(JSON.stringify(task.custom_fields));
     Object.assign(newFields[idx], updatedFieldData);
     setTask({ ...task, custom_fields: newFields });
-    await taskService.update(task._id, { custom_fields: newFields });
+    await taskService.update(task.id, { custom_fields: newFields });
     onUpdate();
   };
 
@@ -173,7 +173,7 @@ export default function TaskDetailModal({
       editCollabIds.includes(c.user_id),
     );
     try {
-      await taskService.update(task._id, {
+      await taskService.update(task.id, {
         name: editName,
         description: editDesc,
         status: editStatus as any,
@@ -672,7 +672,7 @@ export default function TaskDetailModal({
                     <div className="flex justify-between">
                       <span className="text-gray-500">ID</span>
                       <span className="font-mono text-xs text-gray-400">
-                        {task._id.slice(-4)}
+                        {task.id.slice(-4)}
                       </span>
                     </div>
                   </div>

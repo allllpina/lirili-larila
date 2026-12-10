@@ -52,7 +52,7 @@ export default function TaskCard({
       field.index_of_selected = Number(newValue);
     setTask({ ...task, custom_fields: updatedFields });
     try {
-      await taskService.update(task._id, { custom_fields: updatedFields });
+      await taskService.update(task.id, { custom_fields: updatedFields });
     } catch (error) {
       loadTask();
     }

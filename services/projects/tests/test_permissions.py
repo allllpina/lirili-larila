@@ -80,16 +80,16 @@ def team(client, alice, bob, carol):
             collaborator(CAROL, permission="viewer"),
         ],
     )
-    page = create_page(client, alice, project["_id"])
-    board = create_board(client, alice, page["_id"])
-    other_board = create_board(client, alice, page["_id"], name="Done")
-    task = create_task(client, alice, board["_id"])
+    page = create_page(client, alice, project["id"])
+    board = create_board(client, alice, page["id"])
+    other_board = create_board(client, alice, page["id"], name="Done")
+    task = create_task(client, alice, board["id"])
     return {
-        "project": project["_id"],
-        "page": page["_id"],
-        "board": board["_id"],
-        "other_board": other_board["_id"],
-        "task": task["_id"],
+        "project": project["id"],
+        "page": page["id"],
+        "board": board["id"],
+        "other_board": other_board["id"],
+        "task": task["id"],
         "headers": {"owner": alice, "editor": bob, "viewer": carol},
     }
 

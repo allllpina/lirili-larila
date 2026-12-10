@@ -6,7 +6,7 @@ from tests.helpers import ALICE, BOB, collaborator, create_project, make_token
 
 def test_project_crud_lifecycle(client, alice):
     project = create_project(client, alice, name="Roadmap")
-    project_id = project["_id"]
+    project_id = project["id"]
     assert project["name"] == "Roadmap"
     assert project["page_ids"] == []
 
@@ -16,7 +16,7 @@ def test_project_crud_lifecycle(client, alice):
 
     resp = client.get("/projects", headers=alice)
     assert resp.status_code == 200
-    assert project_id in [p["_id"] for p in resp.json()]
+    assert project_id in [p["id"] for p in resp.json()]
 
     resp = client.patch(
         f"/projects/{project_id}",
@@ -37,14 +37,14 @@ def test_project_crud_lifecycle(client, alice):
 def test_project_is_forbidden_for_a_stranger(client, alice, bob):
     project = create_project(client, alice)
 
-    resp = client.get(f"/projects/{project['_id']}", headers=bob)
+    resp = client.get(f"/projects/{project['id']}", headers=bob)
     assert resp.status_code == 403
 
 
 def test_collaborator_can_read_the_project(client, alice, bob):
     project = create_project(client, alice, collaborators=[collaborator(BOB)])
 
-    resp = client.get(f"/projects/{project['_id']}", headers=bob)
+    resp = client.get(f"/projects/{project['id']}", headers=bob)
     assert resp.status_code == 200
 
 
@@ -57,10 +57,10 @@ def test_endpoints_require_authentication(client):
 def test_a_collaborator_cannot_delete_the_project(client, alice, bob):
     project = create_project(client, alice, collaborators=[collaborator(BOB)])
 
-    resp = client.delete(f"/projects/{project['_id']}", headers=bob)
+    resp = client.delete(f"/projects/{project['id']}", headers=bob)
 
     assert resp.status_code == 403
-    assert client.get(f"/projects/{project['_id']}", headers=alice).status_code == 200
+    assert client.get(f"/projects/{project['id']}", headers=alice).status_code == 200
 
 
 def test_garbage_token_returns_401(client):
@@ -81,28 +81,28 @@ def test_unknown_project_returns_404(client, alice):
 
 def test_adding_a_collaborator_grants_access(client, alice, bob):
     project = create_project(client, alice)
-    assert client.get(f"/projects/{project['_id']}", headers=bob).status_code == 403
+    assert client.get(f"/projects/{project['id']}", headers=bob).status_code == 403
 
     client.patch(
-        f"/projects/{project['_id']}",
+        f"/projects/{project['id']}",
         headers=alice,
         json={"collaborators": [collaborator(BOB)]},
     )
 
-    assert client.get(f"/projects/{project['_id']}", headers=bob).status_code == 200
+    assert client.get(f"/projects/{project['id']}", headers=bob).status_code == 200
 
 
 def test_removing_all_collaborators_revokes_their_access(client, alice, bob):
     project = create_project(client, alice, collaborators=[collaborator(BOB)])
 
     resp = client.patch(
-        f"/projects/{project['_id']}",
+        f"/projects/{project['id']}",
         headers=alice,
         json={"collaborators": []},
     )
 
     assert resp.status_code == 200
-    assert client.get(f"/projects/{project['_id']}", headers=bob).status_code == 403
+    assert client.get(f"/projects/{project['id']}", headers=bob).status_code == 403
 
 
 def test_the_owner_is_the_authenticated_user_not_the_request_body(client, alice, bob):
@@ -110,7 +110,7 @@ def test_the_owner_is_the_authenticated_user_not_the_request_body(client, alice,
     project = create_project(client, bob, owner_id=ALICE)
 
     assert project["owner_id"] == BOB
-    assert client.get(f"/projects/{project['_id']}", headers=alice).status_code == 403
+    assert client.get(f"/projects/{project['id']}", headers=alice).status_code == 403
 
 
 def test_projects_from_before_permissions_existed_still_work(client, bob, mongo_db):

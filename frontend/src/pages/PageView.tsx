@@ -53,7 +53,7 @@ export default function PageView() {
 
   const handlePageDelete = async () => {
     await refreshProject();
-    navigate(`/project/${project._id}`, { replace: true });
+    navigate(`/project/${project.id}`, { replace: true });
   };
 
   const onDragEnd = async (result: DropResult) => {
@@ -174,7 +174,7 @@ export default function PageView() {
           isOpen={isBoardModalOpen}
           onClose={() => setIsBoardModalOpen(false)}
           onSuccess={fetchPage}
-          pageId={page._id}
+          pageId={page.id}
         />
         <EditPageModal
           isOpen={isEditPageModalOpen}

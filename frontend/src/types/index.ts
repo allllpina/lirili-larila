@@ -57,7 +57,7 @@ export type CustomField =
 // --- Project Types ---
 // Згідно з документацією, проекти повертають ID сторінок, а не об'єкти [cite: 487]
 export interface Project {
-  _id: string;
+  id: string;
   owner_id: number;
   name: string;
   description: string;
@@ -68,7 +68,7 @@ export interface Project {
 }
 
 export interface Page {
-  _id: string;
+  id: string;
   project_id: string;
   name: string;
   description: string;
@@ -77,7 +77,7 @@ export interface Page {
 }
 
 export interface Board {
-  _id: string;
+  id: string;
   project_id: string;
   page_id: string;
   name: string;
@@ -87,7 +87,7 @@ export interface Board {
 }
 
 export interface Task {
-  _id: string;
+  id: string;
   project_id: string;
   board_id: string;
   name: string;

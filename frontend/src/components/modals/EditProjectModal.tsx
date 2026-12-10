@@ -106,7 +106,7 @@ export default function EditProjectModal({
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      const { data } = await projectService.update(project._id, {
+      const { data } = await projectService.update(project.id, {
         name,
         description,
         ...(isOwner ? { collaborators } : {}),
@@ -125,7 +125,7 @@ export default function EditProjectModal({
 
   const handleDelete = async () => {
     try {
-      await projectService.delete(project._id);
+      await projectService.delete(project.id);
       onDelete();
       onClose();
     } catch (e) {

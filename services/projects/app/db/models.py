@@ -1,6 +1,6 @@
 from typing import Annotated, List, Literal, Optional, Union
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 
 Role = Literal["owner", "editor", "viewer"]
 Priority = Literal["low", "medium", "high"]
@@ -47,7 +47,7 @@ CustomField = Annotated[
 class TaskDocument(BaseModel):
     """Модель, що описує документ в колекції 'tasks'"""
 
-    id: str = Field(..., alias="_id")
+    id: str = Field(..., validation_alias=AliasChoices("_id", "id"))
     project_id: str
     board_id: str
     name: str
@@ -63,14 +63,11 @@ class TaskDocument(BaseModel):
 
     cost: float = 0.0
 
-    class Config:
-        populate_by_name = True
-
 
 class BoardDocument(BaseModel):
     """Модель, що описує документ в колекції 'boards'"""
 
-    id: str = Field(..., alias="_id")
+    id: str = Field(..., validation_alias=AliasChoices("_id", "id"))
     project_id: str
     page_id: str
     name: str
@@ -78,28 +75,22 @@ class BoardDocument(BaseModel):
     cost: float = 0.0
     task_ids: List[str] = []
 
-    class Config:
-        populate_by_name = True
-
 
 class PageDocument(BaseModel):
     """Модель, що описує документ в колекції 'pages'"""
 
-    id: str = Field(..., alias="_id")
+    id: str = Field(..., validation_alias=AliasChoices("_id", "id"))
     project_id: str
     name: str
     description: str
     cost: float = 0.0
     board_ids: List[str] = []
 
-    class Config:
-        populate_by_name = True
-
 
 class ProjectDocument(BaseModel):
     """Модель, що описує документ в колекції 'projects'"""
 
-    id: str = Field(..., alias="_id")
+    id: str = Field(..., validation_alias=AliasChoices("_id", "id"))
     owner_id: int
     name: str
     description: str
@@ -109,6 +100,3 @@ class ProjectDocument(BaseModel):
     page_ids: List[str] = []
 
     my_role: Role | None = None  # computed per request, never stored
-
-    class Config:
-        populate_by_name = True

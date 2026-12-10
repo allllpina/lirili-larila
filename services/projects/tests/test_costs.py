@@ -21,20 +21,20 @@ def costed(client, alice, bob, carol, mongo_db):
             collaborator(CAROL, hourly_rate=40.0, permission="viewer"),
         ],
     )
-    page = create_page(client, alice, project["_id"])
-    board = create_board(client, alice, page["_id"])
-    task = create_task(client, alice, board["_id"], collaborators=[collaborator(BOB)])
+    page = create_page(client, alice, project["id"])
+    board = create_board(client, alice, page["id"])
+    task = create_task(client, alice, board["id"], collaborators=[collaborator(BOB)])
     client.patch(
-        f"/tasks/{task['_id']}",
+        f"/tasks/{task['id']}",
         headers=alice,
         json={"status": "complete", "time_to_complete": 2.0},
     )
 
     return {
-        "project": project["_id"],
-        "page": page["_id"],
-        "board": board["_id"],
-        "task": task["_id"],
+        "project": project["id"],
+        "page": page["id"],
+        "board": board["id"],
+        "task": task["id"],
         "headers": {"owner": alice, "editor": bob, "viewer": carol},
     }
 
@@ -107,35 +107,35 @@ def test_the_cost_is_stored_when_the_task_changes_not_when_it_is_read(
     )
 
     client.patch(
-        f"/tasks/{task['_id']}",
+        f"/tasks/{task['id']}",
         headers=alice,
         json={"status": "complete", "time_to_complete": 2.0},
     )
     assert (
-        mongo_db["tasks"].find_one({"_id": task["_id"]})["cost"] == 50.0
+        mongo_db["tasks"].find_one({"_id": task["id"]})["cost"] == 50.0
     )  # no GET happened
 
-    client.patch(f"/tasks/{task['_id']}", headers=alice, json={"time_to_complete": 3.0})
-    assert mongo_db["tasks"].find_one({"_id": task["_id"]})["cost"] == 75.0
+    client.patch(f"/tasks/{task['id']}", headers=alice, json={"time_to_complete": 3.0})
+    assert mongo_db["tasks"].find_one({"_id": task["id"]})["cost"] == 75.0
 
 
 def test_reading_never_writes(client, alice, costed, mongo_db):
     task = create_task(
         client, alice, costed["board"], collaborators=[collaborator(BOB)]
     )
-    mongo_db["tasks"].update_one({"_id": task["_id"]}, {"$set": {"cost": 999.0}})
+    mongo_db["tasks"].update_one({"_id": task["id"]}, {"$set": {"cost": 999.0}})
 
-    seen = client.get(f"/tasks/{task['_id']}", headers=alice).json()["cost"]
+    seen = client.get(f"/tasks/{task['id']}", headers=alice).json()["cost"]
 
     assert seen == 999.0  # a read returns what is stored...
     assert (
-        mongo_db["tasks"].find_one({"_id": task["_id"]})["cost"] == 999.0
+        mongo_db["tasks"].find_one({"_id": task["id"]})["cost"] == 999.0
     )  # ...and changes nothing
 
 
 def test_saving_unchanged_values_is_not_an_error(client, alice, costed):
     page = create_page(client, alice, costed["project"], name="Same")
 
-    resp = client.patch(f"/pages/{page['_id']}", headers=alice, json={"name": "Same"})
+    resp = client.patch(f"/pages/{page['id']}", headers=alice, json={"name": "Same"})
 
     assert resp.status_code == 200
