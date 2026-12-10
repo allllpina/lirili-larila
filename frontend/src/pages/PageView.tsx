@@ -53,7 +53,7 @@ export default function PageView() {
 
   const handlePageDelete = async () => {
     await refreshProject();
-    navigate(`/project/${project._id}`, { replace: true });
+    navigate(`/project/${project.id}`, { replace: true });
   };
 
   const onDragEnd = async (result: DropResult) => {
@@ -72,7 +72,7 @@ export default function PageView() {
     const taskId = draggableId;
 
     try {
-      await taskService.move({ taskId, boardGiverId, boardReceiverId });
+      await taskService.move(taskId, boardReceiverId);
       setBoardRefreshTriggers((prev) => ({
         ...prev,
         [boardGiverId]: (prev[boardGiverId] || 0) + 1,
@@ -174,7 +174,7 @@ export default function PageView() {
           isOpen={isBoardModalOpen}
           onClose={() => setIsBoardModalOpen(false)}
           onSuccess={fetchPage}
-          pageId={page._id}
+          pageId={page.id}
         />
         <EditPageModal
           isOpen={isEditPageModalOpen}

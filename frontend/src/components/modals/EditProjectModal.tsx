@@ -70,7 +70,7 @@ export default function EditProjectModal({
         setUserSearchError("You are the admin.");
         return;
       }
-      if (collaborators.some((c) => c.usr_id === id)) {
+      if (collaborators.some((c) => c.user_id === id)) {
         setUserSearchError("User already in team.");
         return;
       }
@@ -85,9 +85,9 @@ export default function EditProjectModal({
   const addCollaborator = () => {
     if (foundUser && newCollabRole && newCollabSalary) {
       const newCollab: Collaborator = {
-        usr_id: foundUser.id,
+        user_id: foundUser.id,
         role: newCollabRole,
-        salary: parseFloat(newCollabSalary) || 0,
+        hourly_rate: parseFloat(newCollabSalary) || 0,
         permission: newCollabPermission,
       };
       setCollaborators([...collaborators, newCollab]);
@@ -99,14 +99,14 @@ export default function EditProjectModal({
   };
 
   const removeCollaborator = (userId: number) => {
-    setCollaborators(collaborators.filter((c) => c.usr_id !== userId));
+    setCollaborators(collaborators.filter((c) => c.user_id !== userId));
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      const { data } = await projectService.update(project._id, {
+      const { data } = await projectService.update(project.id, {
         name,
         description,
         ...(isOwner ? { collaborators } : {}),
@@ -125,7 +125,7 @@ export default function EditProjectModal({
 
   const handleDelete = async () => {
     try {
-      await projectService.delete(project._id);
+      await projectService.delete(project.id);
       onDelete();
       onClose();
     } catch (e) {
@@ -253,15 +253,15 @@ export default function EditProjectModal({
                   >
                     <div className="flex items-center gap-2">
                       <div className="h-6 w-6 rounded-full bg-gray-200 flex items-center justify-center text-[10px] font-bold">
-                        {c.usr_id}
+                        {c.user_id}
                       </div>
                       <div>
                         <span className="font-medium text-gray-800 block">
                           {c.role}
                         </span>
-                        {c.salary != null && (
+                        {c.hourly_rate != null && (
                           <span className="text-xs text-green-600">
-                            ${c.salary}/h
+                            ${c.hourly_rate}/h
                           </span>
                         )}
                       </div>
@@ -273,7 +273,7 @@ export default function EditProjectModal({
                         onChange={(e) =>
                           setCollaborators(
                             collaborators.map((m) =>
-                              m.usr_id === c.usr_id
+                              m.user_id === c.user_id
                                 ? {
                                     ...m,
                                     permission: e.target.value as
@@ -290,7 +290,7 @@ export default function EditProjectModal({
                       </select>
                       <button
                         type="button"
-                        onClick={() => removeCollaborator(c.usr_id)}
+                        onClick={() => removeCollaborator(c.user_id)}
                         className="text-gray-400 hover:text-red-500 p-1 rounded transition"
                       >
                         ✕

@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     database_user: SecretStr | None = None  # None = connect without authentication
     database_password: SecretStr | None = None
 
+    log_level: str = "INFO"
+
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
         env_file_encoding="utf-8",

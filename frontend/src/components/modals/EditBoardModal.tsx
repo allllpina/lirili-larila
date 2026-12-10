@@ -31,7 +31,7 @@ export default function EditBoardModal({ isOpen, onClose, board, onUpdate, onDel
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      await boardService.update(board._id, { name, description });
+      await boardService.update(board.id, { name, description });
       onUpdate();
       onClose();
     } catch (err) {
@@ -44,7 +44,7 @@ export default function EditBoardModal({ isOpen, onClose, board, onUpdate, onDel
 
   const handleDelete = async () => {
     try {
-        await boardService.delete(board._id);
+        await boardService.delete(board.id);
         onDelete(); // Викликаємо оновлення батьківської сторінки
         onClose();
     } catch (e) {

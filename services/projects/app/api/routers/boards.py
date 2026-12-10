@@ -4,10 +4,10 @@ from app.api.deps import get_board_service, get_user_data
 from app.schemas.projects import BoardCreate, BoardDocument, BoardUpdate
 from app.services.board_service import BoardService
 
-router = APIRouter(prefix="/boards", tags=["Boards"])
+router = APIRouter(tags=["Boards"])
 
 
-@router.post("/create_board", response_model=BoardDocument)
+@router.post("/pages/{page_id}/boards", response_model=BoardDocument, status_code=201)
 async def create_board(
     board: BoardCreate,
     page_id: str,
@@ -29,7 +29,7 @@ async def create_board(
     return new_board
 
 
-@router.get("/get_board/{board_id}", response_model=BoardDocument)
+@router.get("/boards/{board_id}", response_model=BoardDocument)
 async def get_board(
     board_id: str,
     user_data: dict = Depends(get_user_data),
@@ -39,7 +39,7 @@ async def get_board(
     return await service.get_board(board_id, user_id)
 
 
-@router.put("/edit_board", response_model=BoardDocument)
+@router.patch("/boards/{board_id}", response_model=BoardDocument)
 async def edit_board(
     board: BoardUpdate,
     board_id: str,
@@ -62,7 +62,7 @@ async def edit_board(
     return updated_board
 
 
-@router.delete("/delete_board/{board_id}")
+@router.delete("/boards/{board_id}")
 async def delete_board(
     board_id: str,
     request: Request,

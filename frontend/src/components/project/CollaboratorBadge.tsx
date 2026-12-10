@@ -8,17 +8,17 @@ export default function CollaboratorBadge({
   collab: Collaborator;
 }) {
   const [user, setUser] = useState<User | null>(null);
-  const rate = collab.salary != null ? `, Rate: $${collab.salary}/h` : "";
+  const rate = collab.hourly_rate != null ? `, Rate: $${collab.hourly_rate}/h` : "";
 
   useEffect(() => {
     // Отримуємо дані про користувача по ID [cite: 85]
     authService
-      .getUserById(collab.usr_id)
+      .getUserById(collab.user_id)
       .then((res) => setUser(res.data))
       .catch((err) =>
-        console.error(`Failed to load user ${collab.usr_id}`, err),
+        console.error(`Failed to load user ${collab.user_id}`, err),
       );
-  }, [collab.usr_id]);
+  }, [collab.user_id]);
 
   if (!user)
     return <div className="h-8 w-8 bg-gray-200 rounded-full animate-pulse" />;

@@ -1,5 +1,5 @@
 // src/api/services.ts
-import { api } from "./axios";
+import { api, projectsApi } from "./axios";
 import type {
   LoginRequest,
   RegisterRequest,
@@ -45,22 +45,15 @@ export const authService = {
 };
 
 export const projectService = {
-  getAll: async () => {
-    return api.get<Project[]>("/lirililarila/projects/my_projects");
-  },
+  getAll: async () => projectsApi.get<Project[]>("/projects"),
 
-  getOne: async (id: string) => {
-    return api.get<Project>(`/lirililarila/projects/get_project/${id}`);
-  },
+  getOne: async (id: string) => projectsApi.get<Project>(`/projects/${id}`),
 
   create: async (data: {
     name: string;
     description: string;
-    admin_id: number;
     collaborators: Collaborator[];
-  }) => {
-    return api.post<Project>("/lirililarila/projects/create_project", data);
-  },
+  }) => projectsApi.post<Project>("/projects", data),
 
   update: async (
     projectId: string,
@@ -69,143 +62,89 @@ export const projectService = {
       description?: string;
       collaborators?: Collaborator[];
     },
-  ) => {
-    return api.put<Project>("/lirililarila/projects/edit_project", data, {
-      params: { project_id: projectId },
-    });
-  },
+  ) => projectsApi.patch<Project>(`/projects/${projectId}`, data),
 
-  delete: async (projectId: string) => {
-    return api.delete<{
+  delete: async (projectId: string) =>
+    projectsApi.delete<{
       deleted_project: string;
       deleted_pages: number;
       deleted_boards: number;
       deleted_tasks: number;
-    }>(`/lirililarila/projects/delete_project/${projectId}`);
-  },
+    }>(`/projects/${projectId}`),
 
-  getCostEvaluation: async (projectId: string) => {
-    return api.get<ProjectCostEvaluation>(
-      `/lirililarila/projects/get_cost_evaluation/${projectId}`,
-    );
-  },
+  getCostEvaluation: async (projectId: string) =>
+    projectsApi.get<ProjectCostEvaluation>(
+      `/projects/${projectId}/cost-report`,
+    ),
 
-  getAiEvaluation: async (projectId: string) => {
-    return api.get<AiEvaluationResponse>(
-      `/lirililarila/projects/get_ai_evaluation/${projectId}`,
-    );
-  },
+  getAiEvaluation: async (projectId: string) =>
+    projectsApi.post<AiEvaluationResponse>(
+      `/projects/${projectId}/ai-evaluation`,
+    ),
 };
 
-// --- PAGE SERVICE ---
 export const pageService = {
-  // [POST] /lirililarila/pages/create_page?project_id=... [cite: 365-378]
   create: async (
     projectId: string,
     data: { name: string; description: string },
-  ) => {
-    return api.post<Page>("/lirililarila/pages/create_page", data, {
-      params: { project_id: projectId },
-    });
-  },
+  ) => projectsApi.post<Page>(`/projects/${projectId}/pages`, data),
 
-  // [GET] /lirililarila/pages/get_page/{page_id} [cite: 391-396]
-  getOne: async (id: string) => {
-    return api.get<Page>(`/lirililarila/pages/get_page/${id}`);
-  },
+  getOne: async (id: string) => projectsApi.get<Page>(`/pages/${id}`),
 
   update: async (
     pageId: string,
     data: { name?: string; description?: string },
-  ) => {
-    return api.put<Page>("/lirililarila/pages/edit_page", data, {
-      params: { page_id: pageId },
-    });
-  },
+  ) => projectsApi.patch<Page>(`/pages/${pageId}`, data),
 
-  delete: async (pageId: string) => {
-    return api.delete<{
+  delete: async (pageId: string) =>
+    projectsApi.delete<{
       deleted_page: string;
       deleted_boards: number;
       deleted_tasks: number;
-    }>(`/lirililarila/pages/delete_page/${pageId}`);
-  },
+    }>(`/pages/${pageId}`),
 };
 
-// --- BOARD SERVICE ---
 export const boardService = {
-  // [POST] /lirililarila/boards/create_board?page_id=... [cite: 266-279]
-  create: async (
-    pageId: string,
-    data: { name: string; description: string },
-  ) => {
-    return api.post<Board>("/lirililarila/boards/create_board", data, {
-      params: { page_id: pageId },
-    });
-  },
+  create: async (pageId: string, data: { name: string; description: string }) =>
+    projectsApi.post<Board>(`/pages/${pageId}/boards`, data),
 
-  // [GET] /lirililarila/boards/get_board/{board_id} [cite: 293-298]
-  getOne: async (id: string) => {
-    return api.get<Board>(`/lirililarila/boards/get_board/${id}`);
-  },
+  getOne: async (id: string) => projectsApi.get<Board>(`/boards/${id}`),
 
   update: async (
     boardId: string,
     data: { name?: string; description?: string },
-  ) => {
-    return api.put<Board>("/lirililarila/boards/edit_board", data, {
-      params: { board_id: boardId },
-    });
-  },
-  delete: async (boardId: string) => {
-    return api.delete<{ deled_board: string; deleted_tasks: number }>(
-      `/lirililarila/boards/delete_board/${boardId}`,
-    );
-  },
+  ) => projectsApi.patch<Board>(`/boards/${boardId}`, data),
+
+  delete: async (boardId: string) =>
+    projectsApi.delete<{ deleted_board: string; deleted_tasks: number }>(
+      `/boards/${boardId}`,
+    ),
 };
 
-// --- TASK SERVICE ---
 export const taskService = {
-  // [POST] /lirililarila/tasks/create_task?board_id=... [cite: 122-140]
   create: async (
     boardId: string,
     data: {
       name: string;
       description: string;
-      priority: "low" | "medium" | "high" | "None";
-      status: "complete" | "in progress" | "not done";
+      priority: "low" | "medium" | "high" | null;
+      status: "complete" | "in_progress" | "not_done";
       tags: string[];
       collaborators: Collaborator[];
       custom_fields: CustomField[];
     },
-  ) => {
-    return api.post<Task>("/lirililarila/tasks/create_task", data, {
-      params: { board_id: boardId },
-    });
-  },
+  ) => projectsApi.post<Task>(`/boards/${boardId}/tasks`, data),
 
-  // [GET] /lirililarila/tasks/get_task/{task_id} [cite: 159-164]
-  getOne: async (id: string) => {
-    return api.get<Task>(`/lirililarila/tasks/get_task/${id}`);
-  },
+  getOne: async (id: string) => projectsApi.get<Task>(`/tasks/${id}`),
 
-  update: async (taskId: string, data: any) => {
-    return api.put<Task>("/lirililarila/tasks/edit_task", data, {
-      params: { task_id: taskId },
-    });
-  },
+  update: async (taskId: string, data: any) =>
+    projectsApi.patch<Task>(`/tasks/${taskId}`, data),
 
-  delete: async (taskId: string) => {
-    return api.delete<{ deleted_task: string }>(
-      `/lirililarila/tasks/delete_task/${taskId}`,
-    );
-  },
+  delete: async (taskId: string) =>
+    projectsApi.delete<{ deleted_task: string }>(`/tasks/${taskId}`),
 
-  move: async (data: {
-    taskId: string;
-    boardGiverId: string;
-    boardReceiverId: string;
-  }) => {
-    return api.put<{ status: string }>("/lirililarila/tasks/move_task", data);
-  },
+  move: async (taskId: string, toBoardId: string) =>
+    projectsApi.post<{ status: string }>(`/tasks/${taskId}/move`, {
+      to_board_id: toBoardId,
+    }),
 };

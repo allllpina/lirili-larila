@@ -1,15 +1,17 @@
 from typing import Annotated, List, Literal, Optional, Union
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 
 Role = Literal["owner", "editor", "viewer"]
+Priority = Literal["low", "medium", "high"]
+Status = Literal["not_done", "in_progress", "complete"]
 
 
 class Collaborator(BaseModel):
-    usr_id: int
+    user_id: int
     role: str  # job title, e.g. "developer" (NOT a permission)
-    salary: float | None = None  # None = hidden from this viewer (or not set)
-    # What the member may do in the project. The owner is `admin_id`, not an entry here.
+    hourly_rate: float | None = None  # None = hidden from this viewer (or not set)
+    # What the member may do in the project. The owner is `owner_id`, not an entry here.
     # Documents from before permissions existed have no value: they were editors.
     permission: Literal["editor", "viewer"] = "editor"
 
@@ -45,15 +47,15 @@ CustomField = Annotated[
 class TaskDocument(BaseModel):
     """Модель, що описує документ в колекції 'tasks'"""
 
-    id: str = Field(..., alias="_id")
+    id: str = Field(..., validation_alias=AliasChoices("_id", "id"))
     project_id: str
     board_id: str
     name: str
     description: str
     collaborators: List[Collaborator]
 
-    priority: Literal["low", "medium", "high", "None"]
-    status: Literal["complete", "in progress", "not done"]
+    priority: Priority | None = None
+    status: Status
     tags: List[str]
 
     custom_fields: List[CustomField]
@@ -61,14 +63,11 @@ class TaskDocument(BaseModel):
 
     cost: float = 0.0
 
-    class Config:
-        populate_by_name = True
-
 
 class BoardDocument(BaseModel):
     """Модель, що описує документ в колекції 'boards'"""
 
-    id: str = Field(..., alias="_id")
+    id: str = Field(..., validation_alias=AliasChoices("_id", "id"))
     project_id: str
     page_id: str
     name: str
@@ -76,29 +75,23 @@ class BoardDocument(BaseModel):
     cost: float = 0.0
     task_ids: List[str] = []
 
-    class Config:
-        populate_by_name = True
-
 
 class PageDocument(BaseModel):
     """Модель, що описує документ в колекції 'pages'"""
 
-    id: str = Field(..., alias="_id")
+    id: str = Field(..., validation_alias=AliasChoices("_id", "id"))
     project_id: str
     name: str
     description: str
     cost: float = 0.0
     board_ids: List[str] = []
 
-    class Config:
-        populate_by_name = True
-
 
 class ProjectDocument(BaseModel):
     """Модель, що описує документ в колекції 'projects'"""
 
-    id: str = Field(..., alias="_id")
-    admin_id: int
+    id: str = Field(..., validation_alias=AliasChoices("_id", "id"))
+    owner_id: int
     name: str
     description: str
     collaborators: List[Collaborator]
@@ -107,6 +100,3 @@ class ProjectDocument(BaseModel):
     page_ids: List[str] = []
 
     my_role: Role | None = None  # computed per request, never stored
-
-    class Config:
-        populate_by_name = True

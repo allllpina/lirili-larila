@@ -28,10 +28,10 @@ from app.services.exceptions import (
 from app.services.project_service import ProjectService
 from app.services.task_service import TaskService
 
-router = APIRouter(prefix="/projects", tags=["Projects"])
+router = APIRouter(tags=["Projects"])
 
 
-@router.post("/create_project", response_model=ProjectDocument)
+@router.post("/projects", response_model=ProjectDocument, status_code=201)
 async def create_project(
     project: ProjectCreate,
     user_data: dict = Depends(get_user_data),
@@ -41,17 +41,7 @@ async def create_project(
     return await service.create_project(project, user_id)
 
 
-@router.get("/get_project/{project_id}", response_model=ProjectDocument)
-async def get_project(
-    project_id: str,
-    user_data: dict = Depends(get_user_data),
-    service: ProjectService = Depends(get_project_service),
-):
-    user_id = user_data["user_data"]["id"]
-    return await service.get_project(project_id, user_id)
-
-
-@router.get("/my_projects", response_model=List[ProjectDocument])
+@router.get("/projects", response_model=List[ProjectDocument])
 async def get_my_projects(
     user_data: dict = Depends(get_user_data),
     service: ProjectService = Depends(get_project_service),
@@ -64,7 +54,17 @@ async def get_my_projects(
     return await service.get_user_projects(user_id)
 
 
-@router.put("/edit_project", response_model=ProjectDocument)
+@router.get("/projects/{project_id}", response_model=ProjectDocument)
+async def get_project(
+    project_id: str,
+    user_data: dict = Depends(get_user_data),
+    service: ProjectService = Depends(get_project_service),
+):
+    user_id = user_data["user_data"]["id"]
+    return await service.get_project(project_id, user_id)
+
+
+@router.patch("/projects/{project_id}", response_model=ProjectDocument)
 async def edit_project(
     project: ProjectUpdate,
     project_id: str,
@@ -75,7 +75,7 @@ async def edit_project(
     return await service.update_project(project_id, project, user_id)
 
 
-@router.delete("/delete_project/{project_id}")
+@router.delete("/projects/{project_id}")
 async def delete_project(
     project_id: str,
     user_data: dict = Depends(get_user_data),
@@ -85,7 +85,7 @@ async def delete_project(
     return await service.delete_project(project_id, user_id)
 
 
-@router.get("/get_cost_evaluation/{project_id}", response_model=ProjectPriceReport)
+@router.get("/projects/{project_id}/cost-report", response_model=ProjectPriceReport)
 async def get_cost_evaluation(
     project_id: str,
     user_data: dict = Depends(get_user_data),
@@ -95,7 +95,7 @@ async def get_cost_evaluation(
     return await service.get_project_price_report(project_id, user_id)
 
 
-@router.get("/get_ai_evaluation/{project_id}", response_model=AIResponse)
+@router.post("/projects/{project_id}/ai-evaluation", response_model=AIResponse)
 async def get_ai_evaluation(
     project_id: str,
     user_data: dict = Depends(get_user_data),
@@ -129,7 +129,7 @@ async def get_ai_evaluation(
         raise HTTPException(status_code=400, detail=str(e))
 
 
-@router.websocket("/ws/{project_id}")
+@router.websocket("/ws/projects/{project_id}")
 async def websocket_endpoint(
     websocket: WebSocket,
     project_id: str,

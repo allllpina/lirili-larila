@@ -2,6 +2,8 @@ import uuid
 from typing import List
 
 from app.db.models import ProjectDocument, Role
+from app.domain.privacy import hide_rates, without_rates
+from app.domain.roles import resolve_role
 from app.repositories import (
     AccessRepository,
     BoardRepository,
@@ -9,7 +11,6 @@ from app.repositories import (
     ProjectRepository,
     TaskRepository,
 )
-from app.repositories.access import resolve_role
 from app.schemas.projects import (
     FullBoard,
     FullPage,
@@ -18,7 +19,6 @@ from app.schemas.projects import (
     ProjectPriceReport,
     ProjectUpdate,
 )
-from app.services.rates import hide_rates, without_rates
 
 from .exceptions import BusinessLogicError, NotFoundError, PermissionDeniedError
 from .page_service import PageService
@@ -47,9 +47,11 @@ class ProjectService:
     ) -> Role:
         return await ensure_role(self.access_repo, user_id, project_id, minimum)
 
-    def _present(self, project: ProjectDocument, user_id: int) -> ProjectDocument:
-        """Non-owners see only their own rate and no costs."""
-        if project.my_role != "owner":
+    async def _present(self, project: ProjectDocument, user_id: int) -> ProjectDocument:
+        """What this user may see: owners get the live cost, others only their own rate."""
+        if project.my_role == "owner":
+            project.cost = await self.task_repo.sum_cost({"project_id": project.id})
+        else:
             project.collaborators = hide_rates(project.collaborators, keep_for=user_id)
             project.cost = 0.0
         return project
@@ -60,7 +62,7 @@ class ProjectService:
         """(C) Creates a project; the authenticated user becomes its owner."""
         doc_data = project_data.model_dump()
         doc_data["_id"] = str(uuid.uuid4())
-        doc_data["admin_id"] = user_id  # never trust the client for this
+        doc_data["owner_id"] = user_id  # never trust the client for this
         doc_data["page_ids"] = []
         project = await self.project_repo.create(doc_data)
         project.my_role = "owner"
@@ -75,18 +77,18 @@ class ProjectService:
             raise NotFoundError(f"Project {project_id} not found")
 
         project.my_role = await self._ensure_access(user_id, project_id, minimum)
-        return self._present(project, user_id)
+        return await self._present(project, user_id)
 
     async def get_user_projects(self, user_id: int) -> List[ProjectDocument]:
         """(R) All projects the user is a member of, with their role in each."""
         projects = await self.project_repo.get_projects_by_user(user_id)
         for project in projects:
             project.my_role = resolve_role(
-                project.admin_id,
+                project.owner_id,
                 [c.model_dump() for c in project.collaborators],
                 user_id,
             )
-            self._present(project, user_id)
+            await self._present(project, user_id)
         return projects
 
     async def update_project(
@@ -108,7 +110,7 @@ class ProjectService:
 
         updated = await self.project_repo.get_by_id(project_id)
         updated.my_role = project.my_role
-        return self._present(updated, user_id)
+        return await self._present(updated, user_id)
 
     async def delete_project(self, project_id: str, user_id: int) -> dict:
         """(D) Cascade-deletes a project -> pages -> boards -> tasks.
@@ -184,9 +186,6 @@ class ProjectService:
 
             except NotFoundError:
                 pass
-
-        if project.cost != project_total_cost:
-            await self.project_repo.update(project.id, {"cost": project_total_cost})
 
         return ProjectPriceReport(
             project_id=project.id,

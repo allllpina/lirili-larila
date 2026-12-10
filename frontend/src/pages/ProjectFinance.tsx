@@ -128,7 +128,7 @@ export default function ProjectFinance() {
                                                       {task.cost_breakdown.map((userCost, idx) => (
                                                           <div key={idx} className="flex justify-between border-b border-gray-200 last:border-0 pb-0.5">
                                                               <span>
-                                                                  <UserNameDisplay userId={userCost.usr_id} /> 
+                                                                  <UserNameDisplay userId={userCost.user_id} /> 
                                                                   <span className="ml-1">({userCost.hours_worked}h × ${userCost.hourly_rate})</span>
                                                               </span>
                                                               <span>${userCost.total_pay}</span>

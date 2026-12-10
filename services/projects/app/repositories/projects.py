@@ -32,7 +32,7 @@ class ProjectRepository:
         result: UpdateResult = await self.collection.update_one(
             {"_id": doc_id}, {"$set": update_data}
         )
-        return result.modified_count > 0
+        return result.matched_count > 0
 
     async def get_all(self) -> List[ProjectDocument]:
         cursor = self.collection.find({})
@@ -42,18 +42,18 @@ class ProjectRepository:
         result: UpdateResult = await self.collection.update_one(
             {"_id": project_id}, {"$push": {"page_ids": page_id}}
         )
-        return result.modified_count > 0
+        return result.matched_count > 0
 
     async def remove_page_id(self, project_id: str, page_id: str) -> bool:
         result: UpdateResult = await self.collection.update_one(
             {"_id": project_id}, {"$pull": {"page_ids": page_id}}
         )
-        return result.modified_count > 0
+        return result.matched_count > 0
 
     async def get_projects_by_user(self, user_id: int) -> List[ProjectDocument]:
         """
         Знаходить усі проекти, де користувач є адміном АБО колаборатором.
         """
-        query = {"$or": [{"admin_id": user_id}, {"collaborators.usr_id": user_id}]}
+        query = {"$or": [{"owner_id": user_id}, {"collaborators.user_id": user_id}]}
         cursor = self.collection.find(query)
         return [ProjectDocument.model_validate(doc) async for doc in cursor]

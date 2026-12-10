@@ -60,7 +60,7 @@ export default function CreateProjectModal({
       }
 
       // Перевіряємо, чи вже додали цього юзера
-      if (collaborators.some((c) => c.usr_id === id)) {
+      if (collaborators.some((c) => c.user_id === id)) {
         setUserSearchError("User already added.");
         return;
       }
@@ -76,9 +76,9 @@ export default function CreateProjectModal({
   const addCollaborator = () => {
     if (foundUser && newCollabRole && newCollabSalary) {
       const newCollab: Collaborator = {
-        usr_id: foundUser.id,
+        user_id: foundUser.id,
         role: newCollabRole,
-        salary: parseFloat(newCollabSalary) || 0,
+        hourly_rate: parseFloat(newCollabSalary) || 0,
         permission: newCollabPermission,
       };
 
@@ -94,7 +94,7 @@ export default function CreateProjectModal({
 
   // 3. Видалення зі списку
   const removeCollaborator = (userId: number) => {
-    setCollaborators(collaborators.filter((c) => c.usr_id !== userId));
+    setCollaborators(collaborators.filter((c) => c.user_id !== userId));
   };
 
   // 4. Створення проекту
@@ -113,7 +113,6 @@ export default function CreateProjectModal({
       await projectService.create({
         name: formData.name,
         description: formData.description,
-        admin_id: user.id,
         collaborators: collaborators, // Відправляємо масив
       });
 
@@ -263,23 +262,23 @@ export default function CreateProjectModal({
                 </p>
                 {collaborators.map((c) => (
                   <div
-                    key={c.usr_id}
+                    key={c.user_id}
                     className="flex justify-between items-center bg-blue-50 p-2 rounded border border-blue-100 text-sm"
                   >
                     <div>
                       <span className="font-bold text-gray-800">
-                        ID: {c.usr_id}
+                        ID: {c.user_id}
                       </span>
                       <span className="mx-2 text-gray-400">|</span>
                       <span className="text-gray-600">{c.role}</span>
                       <span className="mx-2 text-gray-400">|</span>
                       <span className="text-green-600 font-medium">
-                        ${c.salary}/hr
+                        ${c.hourly_rate}/hr
                       </span>
                     </div>
                     <button
                       type="button"
-                      onClick={() => removeCollaborator(c.usr_id)}
+                      onClick={() => removeCollaborator(c.user_id)}
                       className="text-red-500 hover:text-red-700 px-2"
                     >
                       ✕

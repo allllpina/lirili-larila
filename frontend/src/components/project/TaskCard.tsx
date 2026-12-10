@@ -52,7 +52,7 @@ export default function TaskCard({
       field.index_of_selected = Number(newValue);
     setTask({ ...task, custom_fields: updatedFields });
     try {
-      await taskService.update(task._id, { custom_fields: updatedFields });
+      await taskService.update(task.id, { custom_fields: updatedFields });
     } catch (error) {
       loadTask();
     }
@@ -230,9 +230,9 @@ export default function TaskCard({
                 <div
                   key={i}
                   className="h-4 w-4 rounded-full bg-gray-300 border border-white flex items-center justify-center text-[8px] font-mono text-gray-600"
-                  title={`ID: ${c.usr_id}`}
+                  title={`ID: ${c.user_id}`}
                 >
-                  {c.usr_id}
+                  {c.user_id}
                 </div>
               ))}
             </div>
@@ -240,9 +240,9 @@ export default function TaskCard({
 
           <div className="flex items-center justify-between pt-2 border-t border-gray-50">
             <span
-              className={`text-[10px] px-2 py-0.5 rounded border font-medium ${priorityColors[task.priority as keyof typeof priorityColors] || priorityColors.None}`}
+              className={`text-[10px] px-2 py-0.5 rounded border font-medium ${priorityColors[(task.priority ?? "None") as keyof typeof priorityColors] || priorityColors.None}`}
             >
-              {task.priority}
+              {task.priority ?? "None"}
             </span>
             {showCost && task.cost > 0 && (
               <span className="text-[10px] font-bold text-green-600 bg-green-50 px-1 rounded">

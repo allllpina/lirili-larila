@@ -1,6 +1,7 @@
 import uuid
 
 from app.db.models import BoardDocument, Role, TaskDocument
+from app.domain.privacy import without_cost, without_rates
 from app.repositories import (
     AccessRepository,
     BoardRepository,
@@ -14,12 +15,7 @@ from app.schemas.projects import (
     TaskCreate,
     TaskPriceInfo,
 )
-from app.services.rates import (
-    cost_for,
-    resolve_task_collaborators,
-    without_cost,
-    without_rates,
-)
+from app.services.assignees import resolve_task_collaborators
 
 from .exceptions import BusinessLogicError, NotFoundError
 from .permissions import ensure_role
@@ -77,7 +73,12 @@ class BoardService:
             raise NotFoundError(f"Board {board_id} not found")
 
         role = await self._ensure_access(user_id, board.project_id, minimum)
-        return cost_for(board, role)
+        board.cost = (
+            await self.task_repo.sum_cost({"board_id": board.id})
+            if role == "owner"
+            else 0.0
+        )
+        return board
 
     async def delete_board(self, board_id: str, user_id: int) -> dict:
         """(D) Cascade-deletes a board and its tasks.
@@ -142,7 +143,9 @@ class BoardService:
 
         new_task = await self.task_repo.create(task_dict)
         await self.board_repo.add_task_id(board.id, new_task.id)
-        return without_rates(new_task)
+
+        stored = await self.task_service.store_cost(new_task.id)
+        return without_rates(stored)
 
     async def delete_task(self, task_id: str, user_id: int) -> dict:
         """(D) Deletes a task (unlink from the board first)."""
@@ -198,10 +201,7 @@ class BoardService:
         tasks = await self.task_repo.get_by_board_id(board.id)
 
         for task in tasks:
-            (
-                task_cost,
-                cost_breakdown,
-            ) = await self.task_service.calculate_task_price_details(task)
+            task_cost, cost_breakdown = self.task_service.price_details(task)
 
             tasks_reports.append(
                 TaskPriceInfo(
@@ -213,12 +213,15 @@ class BoardService:
             )
             board_total_cost += task_cost
 
-        if board.cost != board_total_cost:
-            await self.board_repo.update(board.id, {"cost": board_total_cost})
-
         return BoardPriceInfo(
             board_id=board.id,
             name=board.name,
             overall=board_total_cost,
             per_task=tasks_reports,
+        )
+
+    async def cost_of_page(self, page_id: str) -> float:
+        boards = await self.board_repo.get_by_page_id(page_id)
+        return await self.task_repo.sum_cost(
+            {"board_id": {"$in": [board.id for board in boards]}}
         )

@@ -1,5 +1,6 @@
 """Small helpers shared by the tests (token minting and entity builders)."""
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 
 from jose import jwt
@@ -10,6 +11,22 @@ ALGORITHM = "HS256"
 ALICE = 1
 BOB = 2
 CAROL = 3
+
+
+class FakeSocket:
+    """Stands in for a WebSocket connection in hub tests."""
+
+    def __init__(self, fail: bool = False, delay: float = 0.0):
+        self.fail = fail
+        self.delay = delay
+        self.received: list[dict] = []
+
+    async def send_json(self, message: dict) -> None:
+        if self.fail:
+            raise RuntimeError("Cannot call send once close message sent")
+        if self.delay:
+            await asyncio.sleep(self.delay)
+        self.received.append(message)
 
 
 def make_token(
@@ -30,59 +47,49 @@ def auth_headers(user_id: int) -> dict:
 
 def collaborator(
     user_id: int,
-    salary: float = 10.0,
+    hourly_rate: float = 10.0,
     role: str = "developer",
     permission: str = "editor",
 ) -> dict:
-    return {"usr_id": user_id, "role": role, "salary": salary, "permission": permission}
+    return {
+        "user_id": user_id,
+        "role": role,
+        "hourly_rate": hourly_rate,
+        "permission": permission,
+    }
 
 
 # NOTE: HTTP responses use the "_id" alias (FastAPI serializes by alias),
 # while WebSocket messages use model_dump() and therefore carry "id".
 
 
-def create_project(client, headers, name="Project", admin_id=ALICE, collaborators=None):
+def create_project(client, headers, name="Project", owner_id=ALICE, collaborators=None):
     resp = client.post(
-        "/projects/create_project",
+        "/projects",
         headers=headers,
-        json={
-            "admin_id": admin_id,
-            "name": name,
-            "collaborators": collaborators or [],
-        },
+        json={"owner_id": owner_id, "name": name, "collaborators": collaborators or []},
     )
-    assert resp.status_code == 200, resp.text
+    assert resp.status_code == 201, resp.text
     return resp.json()
 
 
 def create_page(client, headers, project_id, name="Page"):
     resp = client.post(
-        "/pages/create_page",
-        headers=headers,
-        params={"project_id": project_id},
-        json={"name": name},
+        f"/projects/{project_id}/pages", headers=headers, json={"name": name}
     )
-    assert resp.status_code == 200, resp.text
+    assert resp.status_code == 201, resp.text
     return resp.json()
 
 
 def create_board(client, headers, page_id, name="Board"):
-    resp = client.post(
-        "/boards/create_board",
-        headers=headers,
-        params={"page_id": page_id},
-        json={"name": name},
-    )
-    assert resp.status_code == 200, resp.text
+    resp = client.post(f"/pages/{page_id}/boards", headers=headers, json={"name": name})
+    assert resp.status_code == 201, resp.text
     return resp.json()
 
 
 def create_task(client, headers, board_id, name="Task", **extra):
     resp = client.post(
-        "/tasks/create_task",
-        headers=headers,
-        params={"board_id": board_id},
-        json={"name": name, **extra},
+        f"/boards/{board_id}/tasks", headers=headers, json={"name": name, **extra}
     )
-    assert resp.status_code == 200, resp.text
+    assert resp.status_code == 201, resp.text
     return resp.json()

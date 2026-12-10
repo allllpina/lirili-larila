@@ -33,7 +33,7 @@ class TaskRepository:
         result: UpdateResult = await self.collection.update_one(
             {"_id": doc_id}, {"$set": update_data}
         )
-        return result.modified_count > 0
+        return result.matched_count > 0
 
     async def get_by_board_id(self, board_id: str) -> list[TaskDocument]:
         cursor = self.collection.find({"board_id": board_id})
@@ -53,4 +53,13 @@ class TaskRepository:
         result: UpdateResult = await self.collection.update_one(
             {"_id": task_id}, {"$set": {"board_id": new_board_id}}
         )
-        return result.modified_count > 0
+        return result.matched_count > 0
+
+    async def sum_cost(self, match: dict) -> float:
+        """Total stored cost of the tasks matching `match`."""
+        cursor = self.collection.aggregate(
+            [{"$match": match}, {"$group": {"_id": None, "total": {"$sum": "$cost"}}}]
+        )
+        async for doc in cursor:
+            return doc["total"]
+        return 0.0

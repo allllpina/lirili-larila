@@ -29,7 +29,7 @@ export default function TaskDetailModal({
   const [editName, setEditName] = useState("");
   const [editDesc, setEditDesc] = useState("");
   const [editStatus, setEditStatus] = useState<string>("");
-  const [editPriority, setEditPriority] = useState<string>("");
+  const [editPriority, setEditPriority] = useState<Task["priority"]>(null);
   const [editCustomFields, setEditCustomFields] = useState<CustomField[]>([]);
   const [editTags, setEditTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
@@ -55,7 +55,7 @@ export default function TaskDetailModal({
       setEditStatus(data.status);
       setEditPriority(data.priority);
       setEditTags(data.tags || []);
-      setEditCollabIds(data.collaborators.map((c) => c.usr_id));
+      setEditCollabIds(data.collaborators.map((c) => c.user_id));
       setEditTimeToComplete(
         data.time_to_complete ? String(data.time_to_complete) : "",
       );
@@ -80,7 +80,7 @@ export default function TaskDetailModal({
       return true;
     if (JSON.stringify(editTags.sort()) !== JSON.stringify(task.tags.sort()))
       return true;
-    const originalCollabs = task.collaborators.map((c) => c.usr_id).sort();
+    const originalCollabs = task.collaborators.map((c) => c.user_id).sort();
     if (
       JSON.stringify(editCollabIds.sort()) !== JSON.stringify(originalCollabs)
     )
@@ -110,16 +110,16 @@ export default function TaskDetailModal({
     }
   };
 
-  const toggleCollaborator = (usr_id: number) => {
-    if (editCollabIds.includes(usr_id))
-      setEditCollabIds(editCollabIds.filter((id) => id !== usr_id));
-    else setEditCollabIds([...editCollabIds, usr_id]);
+  const toggleCollaborator = (user_id: number) => {
+    if (editCollabIds.includes(user_id))
+      setEditCollabIds(editCollabIds.filter((id) => id !== user_id));
+    else setEditCollabIds([...editCollabIds, user_id]);
   };
 
   const handleDelete = async () => {
     if (!task) return;
     try {
-      await taskService.delete(task._id);
+      await taskService.delete(task.id);
       onUpdate();
       onClose();
     } catch (e) {
@@ -147,7 +147,7 @@ export default function TaskDetailModal({
       field.checked = !field.checked;
       setTask({ ...task, custom_fields: newFields });
       try {
-        await taskService.update(task._id, { custom_fields: newFields });
+        await taskService.update(task.id, { custom_fields: newFields });
         onUpdate();
       } catch (error) {
         loadTask();
@@ -163,21 +163,21 @@ export default function TaskDetailModal({
     const newFields = JSON.parse(JSON.stringify(task.custom_fields));
     Object.assign(newFields[idx], updatedFieldData);
     setTask({ ...task, custom_fields: newFields });
-    await taskService.update(task._id, { custom_fields: newFields });
+    await taskService.update(task.id, { custom_fields: newFields });
     onUpdate();
   };
 
   const handleSave = async () => {
     if (!task) return;
     const finalCollaborators = projectCollaborators.filter((c) =>
-      editCollabIds.includes(c.usr_id),
+      editCollabIds.includes(c.user_id),
     );
     try {
-      await taskService.update(task._id, {
+      await taskService.update(task.id, {
         name: editName,
         description: editDesc,
         status: editStatus as any,
-        priority: editPriority as any,
+        priority: editPriority,
         custom_fields: editCustomFields,
         tags: editTags,
         collaborators: finalCollaborators,
@@ -210,12 +210,12 @@ export default function TaskDetailModal({
                     ${
                       task?.status === "complete"
                         ? "bg-green-100 text-green-700 border-green-200"
-                        : task?.status === "in progress"
+                        : task?.status === "in_progress"
                           ? "bg-blue-100 text-blue-700 border-blue-200"
                           : "bg-gray-200 text-gray-700 border-gray-300"
                     }`}
             >
-              {task?.status}
+              {task?.status?.replace("_", " ")}
             </span>
           </div>
 
@@ -314,8 +314,8 @@ export default function TaskDetailModal({
                     value={editStatus}
                     onChange={(e) => setEditStatus(e.target.value)}
                   >
-                    <option value="not done">Not Done</option>
-                    <option value="in progress">In Progress</option>
+                    <option value="not_done">Not Done</option>
+                    <option value="in_progress">In Progress</option>
                     <option value="complete">Complete</option>
                   </select>
                 </div>
@@ -325,10 +325,14 @@ export default function TaskDetailModal({
                   </label>
                   <select
                     className="border p-2 rounded w-full bg-white"
-                    value={editPriority}
-                    onChange={(e) => setEditPriority(e.target.value)}
+                    value={editPriority ?? ""}
+                    onChange={(e) =>
+                      setEditPriority(
+                        (e.target.value || null) as Task["priority"],
+                      )
+                    }
                   >
-                    <option value="None">None</option>
+                    <option value="">None</option>
                     <option value="low">Low</option>
                     <option value="medium">Medium</option>
                     <option value="high">High</option>
@@ -405,11 +409,11 @@ export default function TaskDetailModal({
                   )}
                   {projectCollaborators.map((c) => (
                     <button
-                      key={c.usr_id}
-                      onClick={() => toggleCollaborator(c.usr_id)}
-                      className={`px-3 py-1.5 rounded text-xs font-medium border transition ${editCollabIds.includes(c.usr_id) ? "bg-[#1B5448] text-white border-[#1B5448]" : "bg-white text-gray-600 border-gray-300 hover:bg-gray-50"}`}
+                      key={c.user_id}
+                      onClick={() => toggleCollaborator(c.user_id)}
+                      className={`px-3 py-1.5 rounded text-xs font-medium border transition ${editCollabIds.includes(c.user_id) ? "bg-[#1B5448] text-white border-[#1B5448]" : "bg-white text-gray-600 border-gray-300 hover:bg-gray-50"}`}
                     >
-                      ID: {c.usr_id} ({c.role})
+                      ID: {c.user_id} ({c.role})
                     </button>
                   ))}
                 </div>
@@ -648,7 +652,7 @@ export default function TaskDetailModal({
                                               : "bg-green-100 text-green-700"
                                         }`}
                       >
-                        {task.priority}
+                        {task.priority ?? "None"}
                       </span>
                     </div>
                     <div className="flex justify-between">
@@ -668,7 +672,7 @@ export default function TaskDetailModal({
                     <div className="flex justify-between">
                       <span className="text-gray-500">ID</span>
                       <span className="font-mono text-xs text-gray-400">
-                        {task._id.slice(-4)}
+                        {task.id.slice(-4)}
                       </span>
                     </div>
                   </div>
@@ -681,11 +685,11 @@ export default function TaskDetailModal({
                     {task.collaborators.length > 0 ? (
                       task.collaborators.map((c) => (
                         <div
-                          key={c.usr_id}
+                          key={c.user_id}
                           className="text-xs bg-white text-gray-700 px-2 py-1 rounded border shadow-sm flex items-center gap-1"
                         >
                           <span className="w-4 h-4 rounded-full bg-gray-200 flex items-center justify-center text-[8px] font-bold">
-                            {c.usr_id}
+                            {c.user_id}
                           </span>
                           {c.role}
                         </div>

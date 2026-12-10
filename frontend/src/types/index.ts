@@ -10,9 +10,9 @@ export interface User {
 export type Role = "owner" | "editor" | "viewer";
 
 export interface Collaborator {
-  usr_id: number;
+  user_id: number;
   role: string; // job title, not a permission
-  salary: number | null; // null = hidden from this viewer
+  hourly_rate: number | null; // null = hidden from this viewer
   permission?: "editor" | "viewer";
 }
 
@@ -57,8 +57,8 @@ export type CustomField =
 // --- Project Types ---
 // Згідно з документацією, проекти повертають ID сторінок, а не об'єкти [cite: 487]
 export interface Project {
-  _id: string;
-  admin_id: number;
+  id: string;
+  owner_id: number;
   name: string;
   description: string;
   cost: number;
@@ -68,7 +68,7 @@ export interface Project {
 }
 
 export interface Page {
-  _id: string;
+  id: string;
   project_id: string;
   name: string;
   description: string;
@@ -77,7 +77,7 @@ export interface Page {
 }
 
 export interface Board {
-  _id: string;
+  id: string;
   project_id: string;
   page_id: string;
   name: string;
@@ -87,7 +87,7 @@ export interface Board {
 }
 
 export interface Task {
-  _id: string;
+  id: string;
   project_id: string;
   board_id: string;
   name: string;
@@ -95,8 +95,8 @@ export interface Task {
   collaborators: Collaborator[];
 
   // Використовуємо літерали для суворої типізації згідно з документацією [cite: 134, 135]
-  priority: "low" | "medium" | "high" | "None";
-  status: "complete" | "in progress" | "not done";
+  priority: "low" | "medium" | "high" | null;
+  status: "complete" | "in_progress" | "not_done";
 
   tags: string[];
 
@@ -109,7 +109,7 @@ export interface Task {
 
 // --- FINANCE TYPES ---
 export interface CostBreakdownUser {
-  usr_id: number;
+  user_id: number;
   hourly_rate: number;
   hours_worked: number;
   total_pay: number;
@@ -145,7 +145,7 @@ export interface ProjectCostEvaluation {
 
 export interface AiPrioritizedTask {
   task_id: string;
-  priority: "low" | "medium" | "high" | "None";
+  priority: "low" | "medium" | "high" | null;
 }
 
 export interface AiEvaluationResponse {

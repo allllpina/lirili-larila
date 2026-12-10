@@ -30,7 +30,7 @@ export default function EditPageModal({ isOpen, onClose, page, onUpdate, onDelet
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      await pageService.update(page._id, { name, description });
+      await pageService.update(page.id, { name, description });
       onUpdate();
       onClose();
     } catch (err) {
@@ -43,7 +43,7 @@ export default function EditPageModal({ isOpen, onClose, page, onUpdate, onDelet
 
   const handleDelete = async () => {
     try {
-        await pageService.delete(page._id);
+        await pageService.delete(page.id);
         onDelete();
         onClose();
     } catch (e) {

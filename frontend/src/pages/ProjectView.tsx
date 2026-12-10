@@ -150,7 +150,7 @@ export default function ProjectView() {
             )}
           </div>
           <span className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">
-            Admin ID: {project.admin_id}
+            Owner ID: {project.owner_id}
           </span>
         </div>
 
@@ -254,7 +254,7 @@ export default function ProjectView() {
         isOpen={isPageModalOpen}
         onClose={() => setIsPageModalOpen(false)}
         onSuccess={refreshProject}
-        projectId={project._id}
+        projectId={project.id}
       />
 
       <EditProjectModal

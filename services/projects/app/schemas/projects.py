@@ -1,4 +1,4 @@
-from typing import List, Literal, Optional
+from typing import List, Optional
 
 from pydantic import BaseModel
 
@@ -7,7 +7,9 @@ from app.db.models import (
     Collaborator,
     CustomField,
     PageDocument,
+    Priority,
     ProjectDocument,
+    Status,
     TaskDocument,
 )
 
@@ -16,9 +18,9 @@ class TaskCreate(BaseModel):
     name: str
     description: str = ""
 
-    priority: Literal["low", "medium", "high", "None"] = "None"
+    priority: Priority | None = None
 
-    status: Literal["complete", "in progress", "not done"] = "not done"
+    status: Status = "not_done"
 
     tags: List[str] = []
 
@@ -38,7 +40,6 @@ class PageCreate(BaseModel):
 
 
 class ProjectCreate(BaseModel):
-    admin_id: int
     name: str
     description: str = ""
     collaborators: List[Collaborator] = []
@@ -57,7 +58,7 @@ class FullProject(ProjectDocument):
 
 
 class CollaboratorCostInfo(BaseModel):
-    usr_id: int
+    user_id: int
     hourly_rate: float
     hours_worked: float
     total_pay: float
@@ -94,8 +95,8 @@ class ProjectPriceReport(BaseModel):
 class TaskUpdate(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
-    priority: Optional[Literal["low", "medium", "high", "None"]] = None
-    status: Optional[Literal["complete", "in progress", "not done"]] = None
+    priority: Priority | None = None
+    status: Status | None = None
     tags: Optional[List[str]] = None
     collaborators: Optional[List[Collaborator]] = None
     custom_fields: Optional[List[CustomField]] = None
@@ -118,7 +119,5 @@ class ProjectUpdate(BaseModel):
     collaborators: Optional[List[Collaborator]] = None
 
 
-class TaskMoveRequest(BaseModel):
-    taskId: str
-    boardGiverId: str
-    boardReceiverId: str
+class TaskMove(BaseModel):
+    to_board_id: str
