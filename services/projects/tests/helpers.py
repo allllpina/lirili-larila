@@ -1,5 +1,6 @@
 """Small helpers shared by the tests (token minting and entity builders)."""
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 
 from jose import jwt
@@ -10,6 +11,22 @@ ALGORITHM = "HS256"
 ALICE = 1
 BOB = 2
 CAROL = 3
+
+
+class FakeSocket:
+    """Stands in for a WebSocket connection in hub tests."""
+
+    def __init__(self, fail: bool = False, delay: float = 0.0):
+        self.fail = fail
+        self.delay = delay
+        self.received: list[dict] = []
+
+    async def send_json(self, message: dict) -> None:
+        if self.fail:
+            raise RuntimeError("Cannot call send once close message sent")
+        if self.delay:
+            await asyncio.sleep(self.delay)
+        self.received.append(message)
 
 
 def make_token(

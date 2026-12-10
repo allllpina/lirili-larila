@@ -1,7 +1,7 @@
 import pytest
 from starlette.websockets import WebSocketDisconnect
 
-from tests.helpers import create_page, create_project
+from tests.helpers import FakeSocket, create_page, create_project
 
 POLICY_VIOLATION = 1008
 
@@ -57,3 +57,16 @@ def test_ws_rejects_an_unknown_project(client, alice_token):
         with client.websocket_connect(ws_url("no-such-project", alice_token)):
             pass
     assert exc_info.value.code == POLICY_VIOLATION
+
+
+def test_a_dead_connection_does_not_fail_the_request(client, alice):
+    project = create_project(client, alice)
+    rooms = client.app.state.SOCKETS.active_connections
+    rooms[project["_id"]] = [FakeSocket(fail=True)]
+
+    resp = client.post(
+        f"/projects/{project['_id']}/pages", headers=alice, json={"name": "P"}
+    )
+
+    assert resp.status_code == 201  # before the fix: 500, although the page was saved
+    assert project["_id"] not in rooms  # the dead connection was dropped
