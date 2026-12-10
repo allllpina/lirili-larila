@@ -55,11 +55,7 @@ jobs:
 
       - name: Migrations are in sync with models
         env:
-          GOOGLE_CLIENT_ID: ci
-          GOOGLE_CLIENT_SECRET: ci
-          JWT_KEY: ci
           SESSION_MIDDLEWARE_SECRET: ci
-          FRONTEND_URL: http://localhost:3000
           POSTGRES_USER: test
           POSTGRES_PASSWORD: test
           POSTGRES_DB: test
