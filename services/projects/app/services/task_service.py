@@ -94,37 +94,3 @@ class TaskService:
 
         stored = await self.store_cost(task_id)
         return without_rates(stored)
-
-    async def calculate_task_price_details(
-        self, task: TaskDocument
-    ) -> Tuple[float, List[CollaboratorCostInfo]]:
-        """Обчислює ціну таска (для звітів)"""
-        if task.status != "complete" or task.time_to_complete is None:
-            if task.cost != 0.0:
-                await self.task_repo.update(task.id, {"cost": 0.0})
-            return (0.0, [])
-
-        total_cost = 0.0
-        cost_breakdown_list = []
-
-        for collab in task.collaborators:
-            if collab.hourly_rate is None:
-                # A public view (rates stripped) must never reach this calculation:
-                # it would store a wrong cost. Fail loudly instead.
-                raise ValueError("Cost calculation needs the stored task, with rates")
-            pay = collab.hourly_rate * task.time_to_complete
-            total_cost += pay
-
-            cost_breakdown_list.append(
-                CollaboratorCostInfo(
-                    user_id=collab.user_id,
-                    hourly_rate=collab.hourly_rate,
-                    hours_worked=task.time_to_complete,
-                    total_pay=pay,
-                )
-            )
-
-        if task.cost != total_cost:
-            await self.task_repo.update(task.id, {"cost": total_cost})
-
-        return (total_cost, cost_breakdown_list)
