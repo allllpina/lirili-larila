@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     postgres_port: int
 
     sql_echo: bool = False  # set SQL_ECHO=true in .env to log every query
+    log_level: str = "INFO"
 
     @property
     def database_url(self) -> URL:

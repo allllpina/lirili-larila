@@ -4,8 +4,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.errors import register_exception_handlers
+from app.api.middleware import RequestContextMiddleware
 from app.api.routers import boards, health, pages, projects, tasks
 from app.core.config import get_settings
+from app.core.logging import setup_logging
 from app.db.indexes import ensure_indexes
 from app.db.migrations import run_migrations
 from app.db.mongo import close_mongo_connection, connect_to_mongo, db_manager
@@ -42,6 +44,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+setup_logging(settings.log_level)
+app.add_middleware(RequestContextMiddleware)
 
 app.include_router(projects.router)
 app.include_router(pages.router)

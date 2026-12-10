@@ -1,9 +1,12 @@
+import logging
+
 import motor.motor_asyncio
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 
 from app.core.config import get_settings
 
 settings = get_settings()
+logger = logging.getLogger(__name__)
 
 
 class DBMManager:
@@ -21,7 +24,7 @@ db_manager = DBMManager()
 
 async def connect_to_mongo():
     """Called ONCE when FastAPI starts."""
-    print("Connecting to MongoDB...")
+    logger.info("Connecting to MongoDB...")
     db_name = settings.database_name.get_secret_value()
 
     auth = {}
@@ -36,16 +39,16 @@ async def connect_to_mongo():
         settings.database_host, settings.database_port, **auth
     )
     db_manager.db = db_manager.client.get_database(db_name)
-    print("Connected to MongoDB!")
+    logger.info("Connected to MongoDB!")
 
 
 async def close_mongo_connection():
-    print("Closing MongoDB connection...")
+    logger.info("Closing MongoDB connection...")
     if db_manager.client is not None:
         db_manager.client.close()
         db_manager.client = None
         db_manager.db = None
-    print("Connection closed.")
+    logger.info("Connection closed.")
 
 
 def get_database() -> AsyncIOMotorDatabase:
