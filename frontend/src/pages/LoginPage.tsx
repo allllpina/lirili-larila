@@ -96,11 +96,7 @@ export default function LoginPage() {
           href={authService.googleLoginUrl}
           className="flex items-center justify-center w-full bg-white border border-gray-300 text-gray-700 p-2 rounded hover:bg-gray-50 transition shadow-sm"
         >
-          <img
-            src="https://www.svgrepo.com/show/475656/google-color.svg"
-            alt="Google"
-            className="w-5 h-5 mr-3"
-          />
+          <img src="/google-color.svg" alt="Google" className="w-5 h-5 mr-3" />
           <span className="font-medium">Sign in with Google</span>
         </a>
 
