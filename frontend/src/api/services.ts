@@ -14,7 +14,7 @@ import type {
   AiEvaluationResponse,
   TokenResponse,
 } from "../types";
-const url = import.meta.env.VITE_API_BASE_URL || "http://localhost:1313";
+const url = import.meta.env.VITE_API_BASE_URL ?? "";
 
 export const authService = {
   register: async (data: RegisterRequest) => {

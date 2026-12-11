@@ -7,7 +7,7 @@ import axios, {
 import { notifySessionExpired, refreshAccessToken } from "./session";
 import { getAccessToken } from "./token";
 
-const url = import.meta.env.VITE_API_BASE_URL || "http://localhost:1313";
+const url = import.meta.env.VITE_API_BASE_URL ?? "";
 
 type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean };
 

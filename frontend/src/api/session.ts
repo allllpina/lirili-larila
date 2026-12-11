@@ -1,7 +1,7 @@
 import axios from "axios";
 import { setAccessToken } from "./token";
 
-const baseURL = import.meta.env.VITE_API_BASE_URL || "http://localhost:1313";
+const baseURL = import.meta.env.VITE_API_BASE_URL ?? "";
 
 let inFlight: Promise<string> | null = null;
 

@@ -24,6 +24,28 @@ class Settings(BaseSettings):
 
     session_middleware_secret: SecretStr
 
+    log_level: str = "INFO"
+
+    model_config = SettingsConfigDict(
+        # change to env_file=".env"
+        env_file=BASE_DIR / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+
+def get_settings() -> Settings:
+    settings = Settings()
+    return settings
+
+
+class DatabaseSettings(BaseSettings):
+    """Everything needed to reach PostgreSQL.
+
+    A separate class so that jobs that only touch the database (migrations) do
+    not need the JWT key or the Google secrets.
+    """
+
     postgres_user: SecretStr
     postgres_password: SecretStr
     postgres_db: SecretStr
@@ -31,7 +53,6 @@ class Settings(BaseSettings):
     postgres_port: int
 
     sql_echo: bool = False  # set SQL_ECHO=true in .env to log every query
-    log_level: str = "INFO"
 
     @property
     def database_url(self) -> URL:
@@ -46,13 +67,11 @@ class Settings(BaseSettings):
         )
 
     model_config = SettingsConfigDict(
-        # change to env_file=".env"
         env_file=BASE_DIR / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
     )
 
 
-def get_settings() -> Settings:
-    settings = Settings()
-    return settings
+def get_database_settings() -> DatabaseSettings:
+    return DatabaseSettings()

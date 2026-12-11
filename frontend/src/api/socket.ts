@@ -2,8 +2,8 @@ import { refreshAccessToken } from "./session";
 import { getAccessToken, isTokenExpired } from "./token";
 
 const WS_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:1313"
-).replace(/^http/, "ws");
+  import.meta.env.VITE_API_BASE_URL || window.location.origin
+).replace(/^http/, "ws"); // http -> ws, https -> wss
 
 export type WSCategory = "boards" | "pages" | "tasks" | "projects";
 export type WSOperation = "create" | "edit" | "move" | "delete";
