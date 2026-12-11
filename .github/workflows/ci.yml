@@ -109,8 +109,16 @@ jobs:
     needs: [auth, projects]
     strategy:
       matrix:
-        service: [auth, projects]
+        include:
+          - { name: auth, context: ".", file: services/auth/Dockerfile }
+          - { name: projects, context: ".", file: services/projects/Dockerfile }
+          - { name: frontend, context: ./frontend, file: frontend/Dockerfile }
+          - {
+              name: gateway,
+              context: ./infra/nginx,
+              file: infra/nginx/Dockerfile,
+            }
     steps:
       - uses: actions/checkout@v4
       - name: Build ${{ matrix.service }}
-        run: docker build -f ./services/${{ matrix.service }}/Dockerfile .
+        run: docker build -f ${{ matrix.file }} ${{ matrix.context }}
